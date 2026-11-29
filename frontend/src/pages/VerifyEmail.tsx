@@ -1,13 +1,10 @@
 
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { supabase } from "../lib/supabase";
 import { authService } from "../services/auth";
-import axios from "axios";
 
 export default function VerifyEmail() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get("token");
-
   const [loading, setLoading] = useState(true);
   const [success, setSuccess] = useState(false);
   const [message, setMessage] = useState("");
@@ -16,43 +13,50 @@ export default function VerifyEmail() {
     let cancelled = false;
 
     async function verify() {
-      if (!token) {
-        setMessage("The verification link is missing its token.");
-        setLoading(false);
-        return;
-      }
-
       try {
-        const response = await authService.verifyEmail(token);
+        // Supabase processes the confirmation callback and establishes
+        // the session automatically when the link is valid.
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
+
+        if (error) throw error;
+
+        if (!session) {
+          throw new Error(
+            "No active session was found. The link may have expired or already been used."
+          );
+        }
+
+        await authService.syncProfile();
 
         if (!cancelled) {
           setSuccess(true);
-          setMessage(response.message || "Your email has been verified.");
+          setMessage(
+            "Your email has been verified and your CareerVerse account is ready."
+          );
         }
       } catch (err) {
         if (!cancelled) {
-          if (axios.isAxiosError<{ detail?: string }>(err)) {
-            setMessage(
-              err.response?.data?.detail ||
-                "This verification link is invalid or has expired."
-            );
-          } else {
-            setMessage("Verification failed. Please try again.");
-          }
+          setSuccess(false);
+          setMessage(
+            err instanceof Error
+              ? err.message
+              : "Verification failed. Please try again."
+          );
         }
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
-    verify();
+    void verify();
 
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, []);
 
   return (
     <main className="auth-page">
@@ -76,16 +80,19 @@ export default function VerifyEmail() {
               {message}
             </p>
 
-            {success ? (
-              <p className="auth-footer">
-                Your account is ready. <Link to="/login">Sign in</Link>
-              </p>
-            ) : (
-              <p className="auth-footer">
-                You can request another verification email from the{" "}
-                <Link to="/login">login page</Link>.
-              </p>
-            )}
+            <p className="auth-footer">
+              {success ? (
+                <>
+                  Your account is ready.{" "}
+                  <Link to="/dashboard">Go to CareerVerse</Link>
+                </>
+              ) : (
+                <>
+                  Return to the <Link to="/login">login page</Link> and try
+                  again.
+                </>
+              )}
+            </p>
           </>
         )}
       </section>

@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:5173"
     EMAIL_VERIFICATION_EXPIRE_HOURS: int = 24
 
+    SUPABASE_URL: str
+    SUPABASE_PUBLISHABLE_KEY: str
+
     model_config = SettingsConfigDict(
         env_file=".env",
         extra="ignore"

@@ -796,7 +796,11 @@ export default function Dashboard() {
             </div>
 
             <div className="cv-activity-chart">
-              <div className="cv-activity-chart-bars">
+              <div
+                className={`cv-activity-chart-bars ${
+                  activityPeriod === "month" ? "is-month" : "is-week"
+                }`}
+              >
                 {activityChartData.map((item, index) => {
                   const maxCount = Math.max(
                     1,

@@ -1,12 +1,11 @@
 
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import { authService } from "../services/auth";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, authError } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -28,20 +27,17 @@ export default function Login() {
       await login({ email, password });
       navigate("/dashboard");
     } catch (err) {
-      if (axios.isAxiosError<{ detail?: string }>(err)) {
-        const detail = err.response?.data?.detail;
+      const message =
+        err instanceof Error ? err.message : "Something went wrong.";
 
-        if (
-          err.response?.status === 403 &&
-          detail?.toLowerCase().includes("verify")
-        ) {
-          setError(detail);
-          setVerificationRequired(true);
-        } else {
-          setError(detail || "Invalid email or password.");
-        }
+      if (
+        message.toLowerCase().includes("email not confirmed") ||
+        message.toLowerCase().includes("email_not_confirmed")
+      ) {
+        setError("Please verify your email before signing in.");
+        setVerificationRequired(true);
       } else {
-        setError("Something went wrong. Please try again.");
+        setError(message || "Invalid email or password.");
       }
     } finally {
       setLoading(false);
@@ -57,11 +53,9 @@ export default function Login() {
       const response = await authService.resendVerification(email);
       setSuccess(response.message);
     } catch (err) {
-      if (axios.isAxiosError<{ detail?: string }>(err)) {
-        setError(err.response?.data?.detail || "Could not send the email.");
-      } else {
-        setError("Something went wrong. Please try again.");
-      }
+      setError(
+        err instanceof Error ? err.message : "Could not send the email."
+      );
     } finally {
       setResending(false);
     }
@@ -73,6 +67,10 @@ export default function Login() {
         <h1>Welcome back</h1>
         <p>Continue exploring your future with CareerVerse.</p>
 
+        {authError && (
+          <div className="error-message">{authError}</div>
+        )}
+
         {error && <div className="error-message">{error}</div>}
         {success && <p className="success-message">{success}</p>}
 
@@ -83,6 +81,7 @@ export default function Login() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
+          autoComplete="email"
           required
         />
 
@@ -93,8 +92,13 @@ export default function Login() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Enter your password"
+          autoComplete="current-password"
           required
         />
+
+        <div className="forgot-password-row">
+          <Link to="/forgot-password">Forgot password?</Link>
+        </div>
 
         <button type="submit" disabled={loading}>
           {loading ? "Signing in..." : "Sign In"}

@@ -1,7 +1,6 @@
 
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 
 export default function Register() {
@@ -21,25 +20,24 @@ export default function Register() {
 
     try {
       await register({
-        full_name: fullName,
-        email,
+        full_name: fullName.trim(),
+        email: email.trim().toLowerCase(),
         password,
       });
 
       setSuccess(true);
     } catch (err) {
-      if (axios.isAxiosError<{ detail?: string }>(err)) {
-        const detail = err.response?.data?.detail;
+      const message =
+        err instanceof Error ? err.message : "Registration failed.";
 
-        if (err.response?.status === 503) {
-          setError(
-            "Your account may have been created, but the verification email could not be sent. Please try requesting a new email from the login page."
-          );
-        } else {
-          setError(detail || "Registration failed. Please try again.");
-        }
+      if (message.toLowerCase().includes("already registered")) {
+        setError(
+          "An account with this email already exists. Try signing in instead."
+        );
+      } else if (message.toLowerCase().includes("password")) {
+        setError(message);
       } else {
-        setError("Something went wrong. Please try again.");
+        setError(message || "Registration failed. Please try again.");
       }
     } finally {
       setSubmitting(false);
@@ -55,20 +53,22 @@ export default function Register() {
           </Link>
 
           <h1>Check your inbox!</h1>
+
           <p className="subtitle">
-            Your account has been created. We sent a verification link to:
+            Your registration request has been submitted. If confirmation is
+            required, Supabase has sent a verification link to:
           </p>
 
           <p><strong>{email}</strong></p>
 
           <p className="success-message">
-            Open the email and click the verification link to activate your
+            Open the email and follow the verification link to activate your
             CareerVerse account.
           </p>
 
           <p className="subtitle">
-            The verification link expires after 24 hours. Check your spam
-            folder if you cannot find the email.
+            Check your spam folder if the email does not appear. The link
+            expiration time is determined by your Supabase Auth settings.
           </p>
 
           <Link to="/login" className="auth-footer">
@@ -98,6 +98,9 @@ export default function Register() {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Your full name"
+            autoComplete="name"
+            minLength={2}
+            maxLength={150}
             required
           />
 
@@ -108,6 +111,7 @@ export default function Register() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
+            autoComplete="email"
             required
           />
 
@@ -118,7 +122,9 @@ export default function Register() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Create a password"
+            autoComplete="new-password"
             minLength={8}
+            maxLength={128}
             required
           />
 

@@ -309,6 +309,78 @@ input {
   background: #1d4ed8;
 }
 
+/* Authentication error screen */
+.auth-error-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #f6f7fb;
+}
+
+.auth-error-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 40px 32px;
+  background: #ffffff;
+  border: 1px solid #e8e7f3;
+  border-radius: 20px;
+  box-shadow: 0 12px 40px rgba(40, 35, 90, 0.08);
+  text-align: center;
+}
+
+.auth-error-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  background: #f0edff;
+  color: #635bdb;
+  font-size: 28px;
+}
+
+.auth-error-card h2 {
+  margin: 0 0 12px;
+  color: #24213b;
+  font-size: 23px;
+}
+
+.auth-error-card p {
+  color: #77758b;
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.auth-error-card button {
+  width: 100%;
+  padding: 13px 20px;
+  border: none;
+  border-radius: 10px;
+  background: #635bdb;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.auth-error-card button:hover {
+  background: #5149c5;
+}
+
+.auth-error-card a {
+  color: #635bdb;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-error-card a:hover {
+  text-decoration: underline;
+}
 
 /* =========================================
    REGISTER PAGE
@@ -6422,6 +6494,29 @@ input {
   font-size: 0.7rem;
   white-space: nowrap;
 }
+@media (max-width: 1024px) {
+  .cv-activity-chart-bars.is-month {
+    min-width: 900px;
+  }
+
+  .cv-activity-chart-bars.is-month
+    .cv-activity-chart-column
+    .cv-activity-chart-label {
+    visibility: hidden;
+  }
+
+  .cv-activity-chart-bars.is-month
+    .cv-activity-chart-column:nth-child(5n)
+    .cv-activity-chart-label,
+  .cv-activity-chart-bars.is-month
+    .cv-activity-chart-column:first-child
+    .cv-activity-chart-label,
+  .cv-activity-chart-bars.is-month
+    .cv-activity-chart-column:last-child
+    .cv-activity-chart-label {
+    visibility: visible;
+  }
+}
 
 @media (max-width: 600px) {
   .cv-activity-chart-bars {
@@ -6630,4 +6725,27 @@ input {
     width: calc(100vw - 24px);
     padding: 14px;
   }
+}
+
+.auth-card input#password {
+  margin-bottom: 0;
+}
+
+.forgot-password-row {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+  margin-bottom: 16px;
+}
+
+.forgot-password-row a {
+  color: #635bdb;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.forgot-password-row a:hover {
+  text-decoration: underline;
 }
