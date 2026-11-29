@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.main import app
 from app.core.database import Base, get_db
-from app.core.security import hash_password, create_access_token
+from app.core.dependencies import get_supabase_auth_user
 from app.models.user import User
 from app.models.simulation import SimulationSession
 from app.models.assessment import Assessment
@@ -37,17 +37,17 @@ def roadmap_setup():
     db = TestingSessionLocal()
 
     user_a = User(
+        supabase_uid="33333333-3333-4333-8333-333333333333",
         email="roadmap-a@example.com",
         full_name="User A",
-        hashed_password=hash_password("StrongPassword123!"),
         is_active=True,
         is_verified=True,
     )
 
     user_b = User(
+        supabase_uid="44444444-4444-4444-8444-444444444444",
         email="roadmap-b@example.com",
         full_name="User B",
-        hashed_password=hash_password("StrongPassword123!"),
         is_active=True,
         is_verified=True,
     )
@@ -96,6 +96,17 @@ def roadmap_setup():
     def override_get_db():
         yield db
 
+    def override_supabase_auth():
+        return {
+            "id": user_a.supabase_uid,
+            "email": user_a.email,
+            "email_confirmed_at": "2026-01-01T00:00:00Z",
+        }
+
+    app.dependency_overrides[get_supabase_auth_user] = (
+        override_supabase_auth
+    )
+
     app.dependency_overrides[get_db] = override_get_db
 
     with TestClient(app) as client:
@@ -118,11 +129,9 @@ def test_user_cannot_view_another_users_roadmap(roadmap_setup):
     user_a = roadmap_setup["user_a"]
     foreign_session = roadmap_setup["foreign_session"]
 
-    token = create_access_token(user_a.id)
 
     response = client.get(
         f"/api/v1/simulations/{foreign_session.id}/roadmap-progress",
-        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 404
@@ -138,12 +147,10 @@ def test_user_cannot_update_another_users_roadmap(roadmap_setup):
 
     original_progress = dict(assessment.roadmap_progress)
 
-    token = create_access_token(user_a.id)
 
     response = client.put(
         f"/api/v1/simulations/{foreign_session.id}/roadmap-progress",
         json={"completed_tasks": {"problem-solving-0": False}},
-        headers={"Authorization": f"Bearer {token}"},
     )
 
     db.refresh(assessment)
