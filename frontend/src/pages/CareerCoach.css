@@ -1,0 +1,719 @@
+
+/* Career Coach page */
+
+.cv-coach-page {
+  width: 100%;
+}
+
+.cv-coach-page .cv-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.cv-coach-page .cv-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 26px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.cv-coach-page .cv-panel:hover {
+  box-shadow: var(--shadow-hover);
+}
+
+.cv-coach-page .cv-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.cv-coach-page .cv-panel-heading h2,
+.cv-coach-page .cv-panel-heading h3 {
+  margin-bottom: 6px;
+}
+
+.cv-coach-page .cv-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.cv-coach-page .cv-stats-grid > div {
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.cv-coach-page .cv-stats-grid h3 {
+  color: var(--primary);
+  font-size: 28px;
+  margin-bottom: 6px;
+}
+
+.cv-coach-page .cv-stats-grid p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 0;
+}
+
+.cv-coach-page .cv-coaching-content {
+  color: var(--navy);
+  line-height: 1.8;
+}
+
+.cv-coach-page .cv-coaching-content h1,
+.cv-coach-page .cv-coaching-content h2,
+.cv-coach-page .cv-coaching-content h3 {
+  margin-top: 24px;
+  color: var(--primary-dark);
+}
+
+.cv-coach-page .cv-coaching-content ul,
+.cv-coach-page .cv-coaching-content ol {
+  padding-left: 24px;
+}
+
+.cv-coach-page .cv-coaching-content li {
+  margin-bottom: 10px;
+}
+
+.cv-coach-page .cv-activity-form {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin: 24px 0;
+}
+
+.cv-coach-page .cv-activity-form input,
+.cv-coach-page .cv-activity-form textarea,
+.cv-coach-page .cv-activities-list select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--navy);
+  outline: none;
+}
+
+.cv-coach-page .cv-activity-form input:focus,
+.cv-coach-page .cv-activity-form textarea:focus,
+.cv-coach-page .cv-activities-list select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(101, 88, 232, 0.12);
+}
+
+.cv-coach-page .cv-activities-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.cv-coach-page .cv-activities-list > h3 {
+  margin-bottom: 4px;
+}
+
+.cv-coach-page .cv-activities-list .cv-panel {
+  margin-bottom: 0;
+  border-radius: 16px;
+}
+
+.cv-coach-page .cv-activities-list .cv-panel > p {
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.cv-coach-page progress {
+  width: 100%;
+  height: 10px;
+  border: none;
+  border-radius: 20px;
+  overflow: hidden;
+  accent-color: var(--primary);
+}
+
+.cv-coach-page .cv-error-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: #FFF0F0;
+  color: #C74747;
+  border-radius: 12px;
+}
+
+.cv-coach-page .cv-error-message p {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .cv-coach-page .cv-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .cv-coach-page .cv-page-heading {
+    flex-direction: column;
+  }
+
+  .cv-coach-page .cv-panel {
+    padding: 18px;
+  }
+
+  .cv-coach-page .cv-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .cv-coach-page .cv-stats-grid > div {
+    padding: 14px;
+  }
+
+  .cv-coach-page .cv-stats-grid h3 {
+    font-size: 23px;
+  }
+}
+
+
+
+/* Career target highlight */
+
+.cv-coach-page .cv-career-target {
+  background: var(--gradient-hero);
+  border: 1px solid #E5E0FF;
+  padding: 30px;
+}
+
+.cv-coach-page .cv-career-target .cv-panel-heading {
+  margin-bottom: 10px;
+}
+
+.cv-coach-page .cv-career-target h2 {
+  font-size: 28px;
+  margin: 8px 0;
+}
+
+.cv-coach-page .cv-career-target p {
+  color: var(--muted);
+  margin-bottom: 0;
+}
+
+.cv-coach-page .cv-career-icon {
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: white;
+  background: var(--gradient-primary);
+  border-radius: 18px;
+  box-shadow: 0 8px 20px rgba(101, 88, 232, 0.22);
+}
+
+@media (max-width: 600px) {
+  .cv-coach-page .cv-career-target {
+    padding: 22px;
+  }
+
+  .cv-coach-page .cv-career-target h2 {
+    font-size: 23px;
+  }
+}
+
+
+/* Statistics card refinement */
+
+.cv-coach-page .cv-stats-grid > div {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cv-coach-page .cv-stats-grid > div:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(45, 42, 100, 0.07);
+}
+
+.cv-coach-page .cv-stats-grid h3 {
+  font-family: 'Manrope', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.cv-coach-page .cv-stats-grid p {
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.cv-coach-page .cv-career-target .cv-stats-grid > div {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(101, 88, 232, 0.10);
+}
+
+
+
+/* Learning activity card refinement */
+
+.cv-coach-page .cv-activities-list .cv-panel {
+  border: 1px solid var(--border);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cv-coach-page .cv-activities-list .cv-panel:hover {
+  border-color: rgba(101, 88, 232, 0.35);
+  box-shadow: var(--shadow-hover);
+}
+
+.cv-coach-page .cv-activities-list .cv-panel-heading h3 {
+  font-size: 17px;
+  font-weight: 750;
+  margin-bottom: 7px;
+}
+
+.cv-coach-page .cv-activities-list .cv-panel-heading p {
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+
+.cv-coach-page .cv-activities-list label {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.cv-coach-page .cv-activities-list select {
+  max-width: 220px;
+  font-weight: 600;
+}
+
+.cv-coach-page .cv-activities-list .cv-secondary-button {
+  margin-top: 8px;
+}
+
+.cv-coach-page .cv-activities-list .cv-icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: 1px solid #F3DADA;
+  border-radius: 10px;
+  background: #FFF5F5;
+  color: #D45A5A;
+  transition: all 0.2s ease;
+}
+
+.cv-coach-page .cv-activities-list .cv-icon-button:hover {
+  background: #FFE6E6;
+  transform: translateY(-2px);
+}
+
+
+
+/* Learning progress */
+
+.cv-coach-page progress {
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 12px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #EAE8F7;
+}
+
+.cv-coach-page progress::-webkit-progress-bar {
+  background: #EAE8F7;
+  border-radius: 20px;
+}
+
+.cv-coach-page progress::-webkit-progress-value {
+  background: var(--gradient-primary);
+  border-radius: 20px;
+  transition: width 0.4s ease;
+}
+
+.cv-coach-page progress::-moz-progress-bar {
+  background: var(--primary);
+  border-radius: 20px;
+}
+
+.cv-coach-page .cv-panel-heading strong {
+  color: var(--primary);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+
+/* Activity creation form */
+
+.cv-coach-page .cv-activity-form {
+  background: linear-gradient(135deg, #F8F7FF, #FFFFFF);
+  border: 1px solid #E7E3FF;
+  padding: 26px;
+}
+
+.cv-coach-page .cv-activity-form h3 {
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+
+.cv-coach-page .cv-activity-form input,
+.cv-coach-page .cv-activity-form textarea {
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cv-coach-page .cv-activity-form textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.cv-coach-page .cv-activity-form input::placeholder,
+.cv-coach-page .cv-activity-form textarea::placeholder {
+  color: #A5A9BA;
+}
+
+.cv-coach-page .cv-activity-form .cv-primary-button {
+  justify-self: start;
+  min-width: 150px;
+}
+
+@media (max-width: 600px) {
+  .cv-coach-page .cv-activity-form {
+    padding: 18px;
+  }
+
+  .cv-coach-page .cv-activity-form .cv-primary-button {
+    width: 100%;
+    justify-self: stretch;
+  }
+}
+
+
+
+/* AI coaching report */
+
+.cv-coach-page .cv-coaching-content {
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+.cv-coach-page .cv-coaching-content h1 {
+  font-size: 25px;
+}
+
+.cv-coach-page .cv-coaching-content h2 {
+  font-size: 21px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cv-coach-page .cv-coaching-content h3 {
+  font-size: 17px;
+}
+
+.cv-coach-page .cv-coaching-content strong {
+  color: var(--primary-dark);
+  font-weight: 750;
+}
+
+.cv-coach-page .cv-coaching-content li::marker {
+  color: var(--primary);
+}
+
+.cv-coach-page .cv-coaching-content blockquote {
+  margin: 18px 0;
+  padding: 14px 18px;
+  border-left: 4px solid var(--primary);
+  background: var(--primary-soft);
+  border-radius: 0 12px 12px 0;
+}
+
+.cv-coach-page .cv-coaching-content code {
+  padding: 3px 6px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.cv-coach-page .cv-coaching-content pre {
+  padding: 16px;
+  overflow-x: auto;
+  background: #20243A;
+  color: white;
+  border-radius: 12px;
+}
+
+.cv-coach-page .cv-coaching-content pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+
+/* Spread career statistics across the target card */
+
+.cv-coach-page .cv-career-target .cv-stats-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+
+
+/* Mobile career statistics */
+
+@media (max-width: 600px) {
+  .cv-coach-page .cv-career-target .cv-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .cv-coach-page .cv-career-target .cv-stats-grid > div {
+    padding: 14px;
+    min-width: 0;
+  }
+
+  .cv-coach-page .cv-career-target .cv-stats-grid p {
+    font-size: 12px;
+    overflow-wrap: break-word;
+  }
+}
+
+
+
+/* =========================================
+   LEARNING ACTIVITIES — MODERN CARD DESIGN
+========================================= */
+
+.cv-coach-page .cv-activities-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 32px;
+}
+
+.cv-coach-page .cv-activities-list > h3 {
+  font-size: 21px;
+  font-weight: 750;
+  color: #242447;
+  margin: 0;
+}
+
+.cv-coach-page .cv-activity-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 26px 28px;
+  background: #FFFFFF;
+  border: 1px solid #E8E5FF;
+  border-radius: 20px;
+  box-shadow: 0 5px 20px rgba(65, 55, 130, 0.045);
+  transition: transform 0.2s ease, box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.cv-coach-page .cv-activity-card:hover {
+  transform: translateY(-2px);
+  border-color: #C9C2FF;
+  box-shadow: 0 12px 28px rgba(83, 72, 170, 0.09);
+}
+
+.cv-coach-page .cv-activity-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  margin: 0;
+}
+
+.cv-coach-page .cv-activity-card-header h3 {
+  color: #29264F;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.4;
+  margin: 0 0 7px;
+}
+
+.cv-coach-page .cv-activity-card-header p {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 11px;
+  border-radius: 20px;
+  background: #F1EFFF;
+  color: #6558D9;
+  font-size: 12px;
+  font-weight: 650;
+  margin: 0;
+}
+
+.cv-coach-page .cv-activity-card > .cv-activity-description {
+  color: #777B91;
+  font-size: 14px;
+  line-height: 1.75;
+  margin: -7px 0 0;
+}
+
+/* Delete action */
+
+.cv-coach-page .cv-activity-card .cv-icon-button {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #F5DADA;
+  border-radius: 12px;
+  background: #FFF7F7;
+  color: #E35D67;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cv-coach-page .cv-activity-card .cv-icon-button:hover {
+  background: #FDE8E8;
+  border-color: #F2BFC3;
+  transform: scale(1.05);
+}
+
+/* Status section */
+
+.cv-coach-page .cv-activity-status {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: fit-content;
+}
+
+.cv-coach-page .cv-activity-status label {
+  color: #85869B;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.cv-coach-page .cv-activity-status select {
+  min-width: 190px;
+  padding: 12px 38px 12px 14px;
+  border: 1px solid #E5E3F3;
+  border-radius: 12px;
+  background-color: #FAF9FF;
+  color: #383553;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cv-coach-page .cv-activity-status select:focus {
+  border-color: #8A7FF0;
+  box-shadow: 0 0 0 3px rgba(99, 91, 219, 0.12);
+}
+
+/* Evidence section */
+
+.cv-coach-page .cv-activity-evidence {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 17px 19px;
+  border: 1px solid #EEEAFB;
+  border-radius: 14px;
+  background: #FAF9FF;
+}
+
+.cv-coach-page .cv-activity-evidence > p {
+  color: #77758C;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.cv-coach-page .cv-activity-evidence strong {
+  color: #45415F;
+  font-weight: 750;
+}
+
+.cv-coach-page .cv-activity-evidence .cv-secondary-button {
+  min-height: 38px;
+  padding: 9px 15px;
+  border: 1px solid #DCD6FF;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #6558D9;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cv-coach-page .cv-activity-evidence .cv-secondary-button:hover {
+  background: #F0EDFF;
+  border-color: #BDB4FF;
+  transform: translateY(-1px);
+}
+
+/* Empty state */
+
+.cv-coach-page .cv-activities-list > p {
+  padding: 28px;
+  border: 1px dashed #DCD7F4;
+  border-radius: 16px;
+  background: #FAF9FF;
+  color: #85839A;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 600px) {
+  .cv-coach-page .cv-activity-card {
+    padding: 19px;
+    gap: 18px;
+  }
+
+  .cv-coach-page .cv-activity-card-header h3 {
+    font-size: 16px;
+  }
+
+  .cv-coach-page .cv-activity-status {
+    width: 100%;
+  }
+
+  .cv-coach-page .cv-activity-status select {
+    width: 100%;
+  }
+
+  .cv-coach-page .cv-activity-evidence {
+    padding: 14px;
+  }
+}
