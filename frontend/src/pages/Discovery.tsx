@@ -36,6 +36,9 @@ const questions = [
       ["business", "Business & Entrepreneurship"],
       ["law", "Law & Justice"],
       ["engineering", "Engineering"],
+      ["art", "Art & Creative Practice"],
+      ["technology", "Emerging Technology"],
+      ["helping_people", "Helping People"],
     ],
   },
   {
@@ -50,6 +53,7 @@ const questions = [
       ["analysis", "Analytical Thinking"],
       ["organization", "Organization"],
       ["technical", "Technical Skills"],
+      ["attention_to_detail", "Attention to Detail"],
     ],
   },
   {
@@ -62,6 +66,7 @@ const questions = [
       ["structured", "Structured Environment"],
       ["flexible", "Flexible Environment"],
       ["fast_paced", "Fast-Paced Environment"],
+      ["responsible", "High-Responsibility Environment"],
     ],
   },
   {
@@ -86,6 +91,56 @@ const initialAnswers: DiscoveryRequest = {
   strengths: [],
   work_styles: [],
   priorities: [],
+};
+
+const careerConfigs: Record<
+  string,
+  { careerSlug: string; scenarioId: string }
+> = {
+  "software engineer": {
+    careerSlug: "software-engineer",
+    scenarioId: "nexatech-login-outage",
+  },
+  "data analyst": {
+    careerSlug: "data-analyst",
+    scenarioId: "data-analyst-sales-decline",
+  },
+  "architect": {
+    careerSlug: "architect",
+    scenarioId: "architect-building-design",
+  },
+  "ai / machine learning engineer": {
+    careerSlug: "ai-ml-engineer",
+    scenarioId: "ai-ml-model-accuracy",
+  },
+  "cybersecurity analyst": {
+    careerSlug: "cybersecurity-analyst",
+    scenarioId: "cybersecurity-phishing-incident",
+  },
+  "ui/ux designer": {
+    careerSlug: "ui-ux-designer",
+    scenarioId: "ui-ux-checkout-redesign",
+  },
+  "graphic designer": {
+    careerSlug: "graphic-designer",
+    scenarioId: "graphic-designer-brand-identity",
+  },
+  "digital marketing specialist": {
+    careerSlug: "digital-marketing-specialist",
+    scenarioId: "digital-marketing-campaign",
+  },
+  "data scientist": {
+    careerSlug: "data-scientist",
+    scenarioId: "data-scientist-customer-churn",
+  },
+  "medical doctor": {
+    careerSlug: "medical-doctor",
+    scenarioId: "medical-doctor-patient-assessment",
+  },
+  "nurse": {
+    careerSlug: "nurse",
+    scenarioId: "nurse-patient-monitoring",
+  },
 };
 
 export default function Discovery() {
@@ -152,25 +207,33 @@ export default function Discovery() {
     }
   }
 
+
   async function handleStartSimulation(careerName: string) {
-    if (careerName.toLowerCase() !== "software engineer") {
-      return;
-    }
+    const config = careerConfigs[careerName.toLowerCase()];
+
+    if (!config) return;
 
     setError("");
     setSimulationLoading(true);
 
     try {
-      const session = await simulationService.start();
+      const session = await simulationService.start(
+        config.careerSlug,
+        config.scenarioId
+      );
+
       navigate(`/simulation/${session.session_id}`);
     } catch (err) {
       console.error("Failed to start simulation:", err);
+
       setError(
         "We couldn't start the simulation. Please try again."
       );
+
       setSimulationLoading(false);
     }
   }
+
 
   return (
     <main className="discovery-page">
@@ -398,9 +461,9 @@ export default function Discovery() {
 
           <div className="results-grid">
             {results.map((career, index) => {
-              const isSupported =
-                career.career.toLowerCase() ===
-                "software engineer";
+              const isSupported = Boolean(
+                careerConfigs[career.career.toLowerCase()]
+              );
 
               return (
                 <article

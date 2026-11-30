@@ -220,7 +220,6 @@ def get_step(session, scenario):
     return step
 
 
-
 def build_response(session, feedback=None):
     scenario = get_session_scenario(session)
     step = get_step(session, scenario)
@@ -232,20 +231,26 @@ def build_response(session, feedback=None):
         if key.startswith("step_") and key.endswith("_decision")
     )
 
-    # Determine the complete path from the first stage.
-    total_steps = 0
-    current_step = 1
+    def longest_remaining_path(step_number, visited=None):
+        if step_number is None:
+            return 0
 
-    while current_step is not None:
-        current = scenario["steps"].get(current_step)
+        if visited is None:
+            visited = set()
+
+        if step_number in visited:
+            return 0
+
+        current = scenario["steps"].get(step_number)
 
         if not current:
-            break
+            return 0
 
-        total_steps += 1
+        visited = visited | {step_number}
 
-        # Use the actual user's decision when available.
-        decision_id = state.get(f"step_{current_step}_decision")
+        decision_id = state.get(
+            f"step_{step_number}_decision"
+        )
 
         if decision_id:
             selected = next(
@@ -257,20 +262,27 @@ def build_response(session, feedback=None):
             )
 
             if selected:
-                current_step = selected.get("next_step")
-                continue
+                return 1 + longest_remaining_path(
+                    selected.get("next_step"),
+                    visited,
+                )
 
-        # Before a decision is made, count the longest possible
-        # remaining path so the denominator stays stable.
-        break
+        next_paths = [
+            longest_remaining_path(
+                option.get("next_step"),
+                visited,
+            )
+            for option in current["options"]
+        ]
 
-    # The current stage must be included in the total.
-    # For this scenario, all paths contain exactly 3 decisions.
-    total_steps = 3
+        return 1 + max(next_paths, default=0)
+
+    total_steps = longest_remaining_path(1)
 
     progress = (
         100 if session.status == "completed"
         else round((completed_steps / total_steps) * 100)
+        if total_steps else 0
     )
 
     return {

@@ -55,17 +55,21 @@ def get_simulation_history(
         .all()
     )
 
-    return [
-        {
+    history = []
+
+    for session in sessions:
+        scenario = get_scenario(session.scenario_id)
+
+        history.append({
             "session_id": session.id,
-            "career": "Software Engineer",
-            "scenario": "The NexaTech Login Outage",
+            "career": scenario["career"],
+            "scenario": scenario["title"],
             "status": session.status,
             "score": session.score,
             "created_at": session.created_at,
-        }
-        for session in sessions
-    ]
+        })
+
+    return history
 
 ACHIEVEMENT_CATALOG = {
     "first_simulation": {
@@ -385,9 +389,21 @@ async def make_decision(
             detail="Simulation session not found.",
         )
 
+    if session.status != "in_progress":
+        raise HTTPException(
+            status_code=400,
+            detail="This simulation has already been completed.",
+        )
+
     # Capture the selected option before advancing the session.
     scenario = get_scenario(session.scenario_id)
     step = scenario["steps"].get(session.current_step)
+
+    if not step:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid simulation step.",
+        )
     selected_option = next(
         (
             option for option in step["options"]

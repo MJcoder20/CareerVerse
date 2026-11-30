@@ -7,7 +7,6 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.assessment import Assessment
 from app.models.simulation import SimulationSession
-from app.modules.simulations.assessment_service import SKILL_ROADMAPS
 
 
 router = APIRouter(prefix="/simulations", tags=["Roadmap Progress"])

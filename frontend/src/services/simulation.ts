@@ -68,17 +68,22 @@ export interface SimulationAnalytics {
 }
 
 export const simulationService = {
-  async start(): Promise<SimulationResponse> {
+
+  async start(
+    careerSlug: string = "software-engineer",
+    scenarioId: string = "nexatech-login-outage"
+  ): Promise<SimulationResponse> {
     const response = await api.post<SimulationResponse>(
       "/simulations/start",
       {
-        career_slug: "software-engineer",
-        scenario_id: "nexatech-login-outage",
+        career_slug: careerSlug,
+        scenario_id: scenarioId,
       }
     );
 
     return response.data;
   },
+
 
   async getSession(sessionId: number): Promise<SimulationResponse> {
     const response = await api.get<SimulationResponse>(

@@ -6,17 +6,19 @@ from pydantic import BaseModel, Field
 
 Interest = Literal[
     "software", "healthcare", "design", "science",
-    "education", "business", "law", "engineering"
+    "education", "business", "law", "engineering",
+    "art", "technology", "helping_people"
 ]
 
 Strength = Literal[
     "problem_solving", "communication", "creativity",
-    "empathy", "analysis", "organization", "technical"
+    "empathy", "analysis", "organization", "technical",
+    "attention_to_detail"
 ]
 
 WorkStyle = Literal[
     "independent", "collaborative", "structured",
-    "flexible", "fast_paced"
+    "flexible", "fast_paced", "responsible"
 ]
 
 Priority = Literal[
@@ -26,9 +28,9 @@ Priority = Literal[
 
 
 class DiscoveryRequest(BaseModel):
-    interests: list[Interest] = Field(min_length=1, max_length=8)
-    strengths: list[Strength] = Field(min_length=1, max_length=7)
-    work_styles: list[WorkStyle] = Field(min_length=1, max_length=5)
+    interests: list[Interest] = Field(min_length=1, max_length=11)
+    strengths: list[Strength] = Field(min_length=1, max_length=8)
+    work_styles: list[WorkStyle] = Field(min_length=1, max_length=6)
     priorities: list[Priority] = Field(min_length=1, max_length=6)
 
 
