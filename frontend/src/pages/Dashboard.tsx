@@ -53,29 +53,49 @@ export default function Dashboard() {
   const [careerGoal, setCareerGoal] = useState<CareerGoal | null>(null);
   const [goalLoading, setGoalLoading] = useState(true);
 
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [progressError, setProgressError] = useState<string | null>(null);
+  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
+  const [goalError, setGoalError] = useState<string | null>(null);
 
   const loadDashboardData = useCallback(() => {
+    setHistoryError(null);
+    setProgressError(null);
+    setAnalyticsError(null);
+    setGoalError(null);
     simulationService
       .getHistory()
       .then(setHistory)
-      .catch(console.error)
+      .catch((error) => {
+        console.error("Failed to load simulation history:", error);
+        setHistoryError("Unable to load simulation history.");
+      })
       .finally(() => setHistoryLoading(false));
 
     simulationService
       .getProgress()
       .then(setProgress)
-      .catch(console.error)
+      .catch((error) => {
+        console.error("Failed to load user progress:", error);
+        setProgressError("Unable to load your progress.");
+      })
       .finally(() => setProgressLoading(false));
 
     simulationService
       .getAnalytics()
       .then(setAnalytics)
-      .catch(console.error)
+      .catch((error) => {
+        console.error("Failed to load analytics:", error);
+        setAnalyticsError("Unable to load analytics.");
+      })
       .finally(() => setAnalyticsLoading(false));
 
     getCareerGoal()
       .then(setCareerGoal)
-      .catch(console.error)
+      .catch((error) => {
+        console.error("Failed to load career goal:", error);
+        setGoalError("Unable to load your career goal.");
+      })
       .finally(() => setGoalLoading(false));
   }, []);
 
@@ -88,18 +108,7 @@ export default function Dashboard() {
     (item) => item.status === "completed"
   );
 
-  const averageScore =
-    completed.length > 0
-      ? Math.round(
-          (completed.reduce(
-            (sum, item) => sum + (item.score ?? 0),
-            0
-          ) /
-            completed.length /
-            30) *
-            100
-        )
-      : 0;
+  const averageScore = analytics?.average_score ?? 0;
 
   const recentActivity = history.slice(0, 4);
 
@@ -119,15 +128,7 @@ export default function Dashboard() {
     (milestone) => careerGoalProgress < milestone
   );
 
-  const activityWindowStart = new Date();
-  activityWindowStart.setDate(
-    activityWindowStart.getDate() - (activityPeriod === "week" ? 7 : 30)
-  );
 
-  const periodAssessmentCount =
-    analytics?.score_history.filter(
-      (item) => new Date(item.completed_at) >= activityWindowStart
-    ).length ?? 0;
 
   const activityChartData = Array.from(
     { length: activityPeriod === "week" ? 7 : 30 },
@@ -154,6 +155,11 @@ export default function Dashboard() {
         count,
       };
     }
+  );
+
+  const periodAssessmentCount = activityChartData.reduce(
+    (total, day) => total + day.count,
+    0
   );
 
   // Career Readiness Score
@@ -531,7 +537,7 @@ export default function Dashboard() {
             </div>
           </section>
 
-          {!goalLoading && (
+          {(
             <section className="cv-section career-dashboard-goal">
               <div className="cv-section-heading">
                 <div>
@@ -550,7 +556,15 @@ export default function Dashboard() {
                 </button>
               </div>
 
-              {careerGoal ? (
+              {goalLoading ? (
+                <div className="cv-panel">
+                  <p>Loading your career goal...</p>
+                </div>
+              ) : goalError ? (
+                <div className="cv-panel">
+                  <p>{goalError}</p>
+                </div>
+              ) : careerGoal ? (
                 <div className="cv-panel">
                   <div className="career-goal-overview">
                     <div>
@@ -682,9 +696,11 @@ export default function Dashboard() {
                   <div className="career-readiness-description">
                     <h3>{readinessLabel}</h3>
                     <p>
-                      Your readiness score reflects your simulation experience,
-                      performance, XP progression, and achievements.
-                      Keep learning and completing simulations to improve it.
+                      This is your CareerVerse progress indicator, based on your
+                      simulation experience, performance, XP progression, and
+                      achievements. It tracks your activity and growth within the
+                      platform, not a formal assessment of job readiness.
+                      Keep learning and practicing to improve your skills.
                     </p>
                   </div>
                 </div>
@@ -728,6 +744,9 @@ export default function Dashboard() {
                 </div>
                 <strong>{progressLoading ? "—" : progress?.total_xp ?? 0}</strong>
                 <span className="cv-stat-description">Total XP earned</span>
+                {progressError && (
+                  <span className="cv-stat-description">{progressError}</span>
+                )}
                 <div className="cv-stat-bottom"><TrendingUp size={14} /> Keep building momentum</div>
               </article>
 
@@ -738,6 +757,9 @@ export default function Dashboard() {
                 </div>
                 <strong>{historyLoading ? "—" : progress?.completed_simulations ?? completed.length}</strong>
                 <span className="cv-stat-description">Completed simulations</span>
+                {historyError && (
+                  <span className="cv-stat-description">{historyError}</span>
+                )}
                 <div className="cv-stat-bottom">Every attempt is progress</div>
               </article>
 
@@ -746,8 +768,13 @@ export default function Dashboard() {
                   <div className="cv-stat-icon orange"><Star size={19} /></div>
                   <span className="cv-stat-caption">PERFORMANCE</span>
                 </div>
-                <strong>{historyLoading ? "—" : `${averageScore}%`}</strong>
+                <strong>
+                  {analyticsLoading ? "—" : `${averageScore.toFixed(2)}%`}
+                </strong>
                 <span className="cv-stat-description">Average simulation score</span>
+                {analyticsError && (
+                  <span className="cv-stat-description">{analyticsError}</span>
+                )}
                 <div className="cv-stat-bottom">Based on completed sessions</div>
               </article>
 
@@ -996,7 +1023,7 @@ export default function Dashboard() {
                             <div
                               className="cv-growth-progress-fill"
                               style={{
-                                width: `${Math.max(0, Math.min(100, skill.latest_score))}%`,
+                                width: `${Math.max(0, Math.min(100, skill.average_score))}%`,
                               }}
                             />
                           </div>
@@ -1027,7 +1054,7 @@ export default function Dashboard() {
             ) : (
               <div className="cv-panel">
                 <p className="cv-empty-text">
-                  Analytics are currently unavailable. Please try again later.
+                  {analyticsError || "Analytics are currently unavailable. Please try again later."}
                 </p>
               </div>
             )}
@@ -1253,6 +1280,8 @@ export default function Dashboard() {
 
               {historyLoading ? (
                 <p className="cv-empty-text">Loading your activity...</p>
+              ) : historyError ? (
+                <p className="cv-empty-text">{historyError}</p>
               ) : recentActivity.length ? (
                 <div className="cv-activity-list">
                   {recentActivity.map((item) => (
@@ -1266,6 +1295,14 @@ export default function Dashboard() {
                         <span>
                           {item.scenario} ·{" "}
                           {item.status === "completed" ? "Completed" : "In progress"}
+                          {" · "}
+                          {item.created_at && !Number.isNaN(Date.parse(item.created_at))
+                            ? new Date(item.created_at).toLocaleDateString(undefined, {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })
+                            : "Date unavailable"}
                         </span>
                       </div>
 
