@@ -1,4 +1,6 @@
+import { useAuth } from "../context/AuthContext";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./CareerCoach.css";
 import {
   Sparkles,
@@ -7,6 +9,16 @@ import {
   Plus,
   Trash2,
   ListTodo,
+  LayoutDashboard,
+  Compass,
+  History,
+  LogOut,
+  Zap,
+  Trophy,
+  Target,
+  ArrowUpRight,
+  ArrowRight,
+  X, Menu,
 } from "lucide-react";
 import {
   careerCoachService,
@@ -33,6 +45,29 @@ function CareerCoach() {
   const [newActivitySkill, setNewActivitySkill] = useState("");
 
   const [savingActivity, setSavingActivity] = useState(false);
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const initials =
+    user?.full_name
+      ?.split(" ")
+      .map((part) => part[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "U";
+
+  const closeSidebar = () => setSidebarOpen(false);
+
+  const navigateFromSidebar = (path: string) => {
+    navigate(path);
+    closeSidebar();
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
 
   const fetchInsights = async () => {
     try {
@@ -168,16 +203,139 @@ function CareerCoach() {
 
   return (
     <div className="cv-dashboard cv-coach-page">
+      {sidebarOpen && (
+        <button
+          className="cv-sidebar-overlay"
+          onClick={closeSidebar}
+          aria-label="Close navigation"
+        />
+      )}
+
+      <aside className={`cv-sidebar ${sidebarOpen ? "cv-sidebar-open" : ""}`}>
+        <div className="cv-brand">
+          <div className="cv-brand-icon">
+            <Sparkles size={21} />
+          </div>
+          <span>
+            Career<span>Verse</span>
+          </span>
+          <button
+            className="cv-mobile-close"
+            onClick={closeSidebar}
+            aria-label="Close menu"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="cv-sidebar-label">WORKSPACE</div>
+
+        <nav className="cv-side-nav">
+          <button
+            className="cv-nav-item"
+            onClick={() => navigateFromSidebar("/dashboard")}
+          >
+            <LayoutDashboard size={19} />
+            <span>Dashboard</span>
+          </button>
+
+          <button
+            className="cv-nav-item"
+            onClick={() => navigateFromSidebar("/discovery")}
+          >
+            <Compass size={19} />
+            <span>Career discovery</span>
+            <ArrowUpRight size={15} className="cv-nav-arrow" />
+          </button>
+
+          <button
+            className="cv-nav-item"
+            onClick={() => navigateFromSidebar("/history")}
+          >
+            <History size={19} />
+            <span>My simulations</span>
+          </button>
+
+          <button
+            className="cv-nav-item"
+            onClick={() => navigateFromSidebar("/achievements")}
+          >
+            <Trophy size={19} />
+            <span>Achievements</span>
+          </button>
+
+          <button
+            className="cv-nav-item"
+            onClick={() => navigateFromSidebar("/goals")}
+          >
+            <Target size={19} />
+            <span>Career Goals</span>
+            <ArrowUpRight size={15} className="cv-nav-arrow" />
+          </button>
+
+          <button
+            className="cv-nav-item active"
+            onClick={() => navigateFromSidebar("/career-coach")}
+          >
+            <Sparkles size={19} />
+            <span>AI Career Coach</span>
+            <ArrowUpRight size={15} className="cv-nav-arrow" />
+          </button>
+        </nav>
+
+        <div className="cv-sidebar-label cv-sidebar-label-spaced">
+          YOUR GROWTH
+        </div>
+
+        <div className="cv-sidebar-tip">
+          <div className="cv-tip-icon">
+            <Zap size={17} />
+          </div>
+          <h4>Keep moving forward</h4>
+          <p>Every experience brings you closer to your future career.</p>
+          <button onClick={() => navigateFromSidebar("/discovery")}>
+            Explore careers <ArrowRight size={14} />
+          </button>
+        </div>
+
+        <div className="cv-sidebar-bottom">
+          <div className="cv-user-mini">
+            <div className="cv-avatar">{initials}</div>
+            <div className="cv-user-info">
+              <strong>{user?.full_name || "Career Explorer"}</strong>
+              <span>Career Explorer</span>
+            </div>
+            <button
+              className="cv-logout"
+              onClick={handleLogout}
+              title="Log out"
+            >
+              <LogOut size={18} />
+            </button>
+          </div>
+        </div>
+      </aside>
+
       <main className="cv-main">
         <div className="cv-content">
           <div className="cv-page-heading">
-            <div>
-              <span className="cv-section-kicker">AI CAREER COACH</span>
-              <h1>Your personalized career guidance</h1>
-              <p>
-                Get actionable advice based on your assessment results and
-                career progress.
-              </p>
+            <div className="cv-coach-heading-main">
+              <button
+                className="cv-mobile-menu"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Open navigation"
+              >
+                <Menu size={21} />
+              </button>
+
+              <div>
+                <span className="cv-section-kicker">AI CAREER COACH</span>
+                <h1>Your personalized career guidance</h1>
+                <p>
+                  Get actionable advice based on your assessment results and
+                  career progress.
+                </p>
+              </div>
             </div>
 
             <button
@@ -189,7 +347,6 @@ function CareerCoach() {
               Refresh insights
             </button>
           </div>
-
           {loading && (
             <div className="cv-panel">
               <p>Analyzing your career progress...</p>
@@ -200,12 +357,22 @@ function CareerCoach() {
             <div className="cv-panel">
               <AlertCircle size={20} />
               <p>{error}</p>
-              <button
-                className="cv-primary-button"
-                onClick={fetchInsights}
-              >
-                Try again
-              </button>
+
+              {error.toLowerCase().includes("create a career goal") ? (
+                <button
+                  className="cv-primary-button"
+                  onClick={() => navigate("/dashboard")}
+                >
+                  Back to Dashboard
+                </button>
+              ) : (
+                <button
+                  className="cv-primary-button"
+                  onClick={fetchInsights}
+                >
+                  Try again
+                </button>
+              )}
             </div>
           )}
 
