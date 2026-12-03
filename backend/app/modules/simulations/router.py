@@ -257,7 +257,11 @@ def get_simulation_analytics(
         for assessment, session in assessment_rows
     ]
 
-    scores = [item["percentage"] for item in history]
+    scores = [
+        (item["overall_score"] / item["max_score"]) * 100
+        for item in history
+        if item["max_score"] > 0
+    ]
 
     # Analyze skill performance across assessment history.
     skill_history = {}
@@ -328,8 +332,8 @@ def get_simulation_analytics(
     return {
         "total_assessments": len(history),
         "average_score": round(sum(scores) / len(scores), 2) if scores else 0,
-        "highest_score": max(scores) if scores else 0,
-        "latest_score": scores[-1] if scores else None,
+        "highest_score": round(max(scores), 2) if scores else 0,
+        "latest_score": round(scores[-1], 2) if scores else None,
         "score_history": history,
         "skill_insights": skill_insights,
         "completed_simulations_by_career": [
