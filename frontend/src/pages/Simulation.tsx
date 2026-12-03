@@ -68,6 +68,7 @@ export default function Simulation() {
   } | null>(null);
   const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>([]);
   const [achievementQueueTotal, setAchievementQueueTotal] = useState(0);
+  const [returnToDashboardAfterAchievements, setReturnToDashboardAfterAchievements] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedOption, setSelectedOption] = useState("");
@@ -121,6 +122,7 @@ export default function Simulation() {
       setUnlockedAchievements(
         result.newly_unlocked_achievements ?? []
       );
+
       setAchievementQueueTotal(
         result.newly_unlocked_achievements?.length ?? 0
       );
@@ -128,6 +130,7 @@ export default function Simulation() {
       if (result.level_up) {
         setLevelUp(result.level_up);
       }
+
     } catch {
       setError("Unable to submit your decision.");
     } finally {
@@ -319,8 +322,12 @@ export default function Simulation() {
             className="simulation-primary-button"
             onClick={() => {
               setLevelUp(null);
-              setUnlockedAchievements([]);
-              navigate("/dashboard");
+
+              if (unlockedAchievements.length > 0) {
+                setReturnToDashboardAfterAchievements(true);
+              } else {
+                navigate("/dashboard");
+              }
             }}
           >
             Continue to Dashboard
@@ -355,10 +362,7 @@ export default function Simulation() {
             Achievement {achievementQueueTotal - unlockedAchievements.length + 1} of {achievementQueueTotal}
           </p>
           <p className="achievement-queue-count">
-            Achievement {unlockedAchievements.length > 0
-              ? unlockedAchievements.length -
-                (unlockedAchievements.length - 1)
-              : 0} pending
+            {unlockedAchievements.length} pending
           </p>
           <h2>{currentAchievement.title}</h2>
 
@@ -374,7 +378,17 @@ export default function Simulation() {
           <button
             className="simulation-primary-button"
             onClick={() => {
-              setUnlockedAchievements((previous) => previous.slice(1));
+              const remainingAchievements = unlockedAchievements.slice(1);
+
+              setUnlockedAchievements(remainingAchievements);
+
+              if (
+                remainingAchievements.length === 0 &&
+                returnToDashboardAfterAchievements
+              ) {
+                setReturnToDashboardAfterAchievements(false);
+                navigate("/dashboard");
+              }
             }}
           >
             Continue Simulation
@@ -383,11 +397,14 @@ export default function Simulation() {
           <button
             className="level-up-dismiss"
             onClick={() => {
+              setReturnToDashboardAfterAchievements(false);
+
               navigate("/achievements", {
                 state: {
                   newlyUnlockedAchievements: unlockedAchievements,
                 },
               });
+
               setUnlockedAchievements([]);
             }}
           >
