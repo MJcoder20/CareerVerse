@@ -3452,6 +3452,9 @@ input {
   padding: 0 42px;
   background: #ffffff;
   border-bottom: 1px solid #edf0f5;
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
 
 .cv-content {
@@ -4100,6 +4103,9 @@ input {
   background: #ffffff;
   border-bottom: 1px solid #edf0f5;
   box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
 
 .cv-breadcrumb {
