@@ -717,3 +717,69 @@
     padding: 14px;
   }
 }
+
+
+/* Learning activity assignment filters */
+
+.cv-coach-page .cv-activity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+
+.cv-coach-page .cv-activity-filter {
+  padding: 9px 16px;
+  border: 1px solid #E5E3F3;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #77758C;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cv-coach-page .cv-activity-filter:hover {
+  border-color: #BDB4FF;
+  color: #6558D9;
+  background: #F8F7FF;
+}
+
+.cv-coach-page .cv-activity-filter.active {
+  border-color: #6558D9;
+  background: #6558D9;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(101, 88, 217, 0.18);
+}
+
+.cv-coach-page .cv-activity-assignment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 5px 11px;
+  border-radius: 20px;
+  background: #EDF8F2;
+  color: #278453;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cv-coach-page .cv-activity-assignment.unassigned {
+  background: #FFF5E8;
+  color: #A9681D;
+}
+
+@media (max-width: 600px) {
+  .cv-coach-page .cv-activity-filters {
+    gap: 8px;
+  }
+
+  .cv-coach-page .cv-activity-filter {
+    flex: 1;
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+}

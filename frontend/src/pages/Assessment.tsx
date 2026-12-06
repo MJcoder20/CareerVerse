@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Award,
@@ -9,7 +8,7 @@ import {
   TrendingUp,
   Briefcase,
   BookOpen,
-    Trophy,
+  Trophy,
 } from "lucide-react";
 
 import { assessmentService } from "../services/assessmentService";
@@ -24,17 +23,24 @@ export default function Assessment() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [roadmapError, setRoadmapError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [saveStatus, setSaveStatus] = useState("");
   const [completedTasks, setCompletedTasks] =
     useState<Record<string, boolean>>({});
 
+  const completedTasksRef = useRef<Record<string, boolean>>({});
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadData() {
-      if (!sessionId || !Number.isInteger(Number(sessionId)) || Number(sessionId) <= 0) {
+      if (
+        !sessionId ||
+        !Number.isInteger(Number(sessionId)) ||
+        Number(sessionId) <= 0
+      ) {
         setError("Invalid simulation session.");
         setLoading(false);
         return;
@@ -42,33 +48,54 @@ export default function Assessment() {
 
       setLoading(true);
       setError("");
+      setRoadmapError("");
+
+      completedTasksRef.current = {};
+      setCompletedTasks({});
+
+      const id = Number(sessionId);
 
       try {
-        const id = Number(sessionId);
-
-        // First: generate or retrieve the assessment.
+        // Load the assessment independently.
         const assessmentData =
           await assessmentService.getAssessment(id);
 
         if (cancelled) return;
 
         setAssessment(assessmentData);
+        setLoading(false);
 
-        // Second: retrieve roadmap progress after assessment exists.
-        const progressData =
-          await roadmapService.getProgress(id);
+        // Load roadmap progress separately.
+        try {
+          const progressData =
+            await roadmapService.getProgress(id);
 
-        if (cancelled) return;
+          if (cancelled) return;
 
-        setCompletedTasks(progressData.completed_tasks || {});
-      } catch (error) {
-        console.error("Assessment loading failed:", error);
+          const loadedTasks = progressData.completed_tasks || {};
 
-        if (!cancelled) {
-          setError("Unable to load your assessment or roadmap progress.");
+          completedTasksRef.current = loadedTasks;
+          setCompletedTasks(loadedTasks);
+        } catch (roadmapLoadError) {
+          console.error(
+            "Roadmap progress loading failed:",
+            roadmapLoadError
+          );
+
+          if (!cancelled) {
+            setRoadmapError(
+              "Your assessment loaded successfully, but roadmap progress could not be retrieved. Your saved progress may not be visible."
+            );
+          }
         }
-      } finally {
+      } catch (assessmentLoadError) {
+        console.error(
+          "Assessment loading failed:",
+          assessmentLoadError
+        );
+
         if (!cancelled) {
+          setError("Unable to load your assessment. Please try again.");
           setLoading(false);
         }
       }
@@ -81,34 +108,60 @@ export default function Assessment() {
     };
   }, [sessionId]);
 
-  async function toggleTask(taskId: string) {
+  function toggleTask(taskId: string) {
     if (!sessionId) return;
 
-    const previousTasks = { ...completedTasks };
-
     const updatedTasks = {
-      ...previousTasks,
-      [taskId]: !previousTasks[taskId],
+      ...completedTasksRef.current,
+      [taskId]: !completedTasksRef.current[taskId],
     };
 
+    // Update immediately so the UI stays responsive.
+    completedTasksRef.current = updatedTasks;
     setCompletedTasks(updatedTasks);
+
     setSaveStatus("Saving...");
     setSaveError("");
 
-    try {
-      await roadmapService.saveProgress(
-        Number(sessionId),
-        updatedTasks
-      );
+    // Capture this exact state so queued requests save the correct snapshot.
+    const tasksSnapshot = { ...updatedTasks };
 
-      setSaveStatus("All progress saved.");
-    } catch (error) {
-      console.error("Roadmap progress save failed:", error);
+    // Queue saves while allowing the queue to recover after failures.
+    saveQueueRef.current = saveQueueRef.current
+      .catch(() => {
+        // Recover from a previous failed request.
+      })
+      .then(async () => {
+        await roadmapService.saveProgress(
+          Number(sessionId),
+          tasksSnapshot
+        );
 
-      setCompletedTasks(previousTasks);
-      setSaveStatus("");
-      setSaveError("Unable to save progress. Please try again.");
-    }
+        // Only update the status if this is still the latest state.
+        if (
+          JSON.stringify(tasksSnapshot) ===
+          JSON.stringify(completedTasksRef.current)
+        ) {
+          setSaveStatus("All progress saved.");
+          setSaveError("");
+        }
+      })
+      .catch((saveProgressError) => {
+        console.error(
+          "Roadmap progress save failed:",
+          saveProgressError
+        );
+
+        if (
+          JSON.stringify(tasksSnapshot) ===
+          JSON.stringify(completedTasksRef.current)
+        ) {
+          setSaveStatus("");
+          setSaveError(
+            "Unable to save progress. Your latest changes remain visible but may not be saved."
+          );
+        }
+      });
   }
 
   if (loading) {
@@ -298,6 +351,12 @@ export default function Assessment() {
           {completedCount} of {allTasks.length} tasks completed
         </p>
 
+        {roadmapError && (
+          <div className="assessment-error">
+            {roadmapError}
+          </div>
+        )}
+
         {saveStatus && (
           <span className="save-status">
             <CheckCircle size={15} />
@@ -347,18 +406,7 @@ export default function Assessment() {
               <h4>Learning tasks</h4>
 
               <div className="roadmap-tasks">
-                {isRoadmapComplete && (
-                  <div className="roadmap-completion-banner">
-                    <Trophy size={24} />
-                    <div>
-                      <h3>Congratulations! 🎉</h3>
-                      <p>
-                        You've completed your entire learning roadmap.
-                        Keep building on your skills and achievements!
-                      </p>
-                    </div>
-                  </div>
-                )}
+
                 {item.learning_tasks.map((task, index) => {
                   const taskId = `${item.skill}-${index}`;
 
@@ -397,9 +445,22 @@ export default function Assessment() {
               <p className="roadmap-task-count">
                 {completed} of {item.learning_tasks.length} tasks completed
               </p>
+
             </article>
           );
         })}
+        {isRoadmapComplete && (
+          <div className="roadmap-completion-banner">
+            <Trophy size={24} />
+            <div>
+              <h3>Congratulations! 🎉</h3>
+              <p>
+                You've completed your entire learning roadmap.
+                Keep building on your skills and achievements!
+              </p>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="assessment-section">

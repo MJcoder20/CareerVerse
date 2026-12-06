@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Target,
   Zap,
+  BookOpen,
   Sparkles,
   ArrowRight,
   LayoutDashboard,
@@ -17,13 +18,16 @@ import {
   Pencil,
   Save,
   BriefcaseBusiness,
+  Trash2,
+  Plus,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import {
-  getCareerGoal,
+  getCareerGoals,
   createCareerGoal,
   updateCareerGoal,
+  deleteCareerGoal,
   type CareerGoal,
   type CareerGoalInput,
 } from "../services/goals";
@@ -32,9 +36,11 @@ export default function CareerGoals() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
-  const [goal, setGoal] = useState<CareerGoal | null>(null);
+  const [goals, setGoals] = useState<CareerGoal[]>([]);
+  const [editingGoalId, setEditingGoalId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingGoalId, setDeletingGoalId] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [error, setError] = useState("");
@@ -46,23 +52,17 @@ export default function CareerGoals() {
   });
 
   useEffect(() => {
-    getCareerGoal()
+    getCareerGoals()
       .then((data) => {
-        setGoal(data);
+        setGoals(data);
 
-        if (data) {
-          setForm({
-            career_role: data.career_role,
-            target_simulations: data.target_simulations,
-            target_xp: data.target_xp,
-          });
-        } else {
+        if (data.length === 0) {
           setEditing(true);
         }
       })
       .catch((err) => {
         console.error(err);
-        setError("Unable to load your career goal.");
+        setError("Unable to load your career goals.");
       })
       .finally(() => setLoading(false));
   }, []);
@@ -79,23 +79,32 @@ export default function CareerGoals() {
     navigate("/login");
   };
 
+  const resetForm = () => {
+    setForm({
+      career_role: "",
+      target_simulations: 5,
+      target_xp: 1000,
+    });
+    setEditingGoalId(null);
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setSaving(true);
     setError("");
 
     try {
-      const savedGoal = goal
-        ? await updateCareerGoal(form)
-        : await createCareerGoal(form);
+      if (editingGoalId !== null) {
+        await updateCareerGoal(editingGoalId, form);
+      } else {
+        await createCareerGoal(form);
+      }
 
-      setGoal(savedGoal);
-
-      // Refresh progress data after saving the goal.
-      const refreshedGoal = await getCareerGoal();
-      setGoal(refreshedGoal);
+      const refreshedGoals = await getCareerGoals();
+      setGoals(refreshedGoals);
 
       setEditing(false);
+      resetForm();
     } catch (err: any) {
       setError(
         err.response?.data?.detail || "Unable to save your career goal."
@@ -103,6 +112,56 @@ export default function CareerGoals() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleEdit = (goal: CareerGoal) => {
+    setEditingGoalId(goal.id);
+    setForm({
+      career_role: goal.career_role,
+      target_simulations: goal.target_simulations,
+      target_xp: goal.target_xp,
+    });
+    setError("");
+    setEditing(true);
+  };
+
+  const handleDelete = async (goalId: number) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this career goal?"
+    );
+
+    if (!confirmed) return;
+
+    setDeletingGoalId(goalId);
+    setError("");
+
+    try {
+      await deleteCareerGoal(goalId);
+      const refreshedGoals = await getCareerGoals();
+      setGoals(refreshedGoals);
+
+      if (refreshedGoals.length === 0) {
+        setEditing(true);
+      }
+    } catch (err: any) {
+      setError(
+        err.response?.data?.detail || "Unable to delete your career goal."
+      );
+    } finally {
+      setDeletingGoalId(null);
+    }
+  };
+
+  const handleAddGoal = () => {
+    resetForm();
+    setError("");
+    setEditing(true);
+  };
+
+  const handleCancel = () => {
+    setEditing(false);
+    resetForm();
+    setError("");
   };
 
   const initials = (user?.full_name || "User")
@@ -127,7 +186,9 @@ export default function CareerGoals() {
           <div className="cv-brand-icon">
             <Sparkles size={21} />
           </div>
-          <span>Career<span>Verse</span></span>
+          <span>
+            Career<span>Verse</span>
+          </span>
           <button
             className="cv-mobile-close"
             onClick={closeSidebar}
@@ -140,22 +201,34 @@ export default function CareerGoals() {
         <div className="cv-sidebar-label">WORKSPACE</div>
 
         <nav className="cv-side-nav">
-          <button className="cv-nav-item" onClick={() => navigateFromSidebar("/dashboard")}>
+          <button
+            className="cv-nav-item"
+            onClick={() => navigateFromSidebar("/dashboard")}
+          >
             <LayoutDashboard size={19} />
             <span>Dashboard</span>
           </button>
 
-          <button className="cv-nav-item" onClick={() => navigateFromSidebar("/discovery")}>
+          <button
+            className="cv-nav-item"
+            onClick={() => navigateFromSidebar("/discovery")}
+          >
             <Compass size={19} />
             <span>Career discovery</span>
           </button>
 
-          <button className="cv-nav-item" onClick={() => navigateFromSidebar("/history")}>
+          <button
+            className="cv-nav-item"
+            onClick={() => navigateFromSidebar("/history")}
+          >
             <History size={19} />
             <span>My simulations</span>
           </button>
 
-          <button className="cv-nav-item" onClick={() => navigateFromSidebar("/achievements")}>
+          <button
+            className="cv-nav-item"
+            onClick={() => navigateFromSidebar("/achievements")}
+          >
             <Trophy size={19} />
             <span>Achievements</span>
           </button>
@@ -175,7 +248,9 @@ export default function CareerGoals() {
             <Zap size={17} />
           </div>
           <h4>Keep moving forward</h4>
-          <p>Every experience brings you closer to your future career.</p>
+          <p>
+            Every experience brings you closer to your future career.
+          </p>
           <button onClick={() => navigateFromSidebar("/discovery")}>
             Explore careers <ArrowRight size={14} />
           </button>
@@ -188,7 +263,11 @@ export default function CareerGoals() {
               <strong>{user?.full_name || "Career Explorer"}</strong>
               <span>Career Explorer</span>
             </div>
-            <button className="cv-logout" onClick={handleLogout} title="Log out">
+            <button
+              className="cv-logout"
+              onClick={handleLogout}
+              title="Log out"
+            >
               <LogOut size={18} />
             </button>
           </div>
@@ -221,24 +300,42 @@ export default function CareerGoals() {
               <div>
                 <span className="cv-section-kicker">PLAN YOUR FUTURE</span>
                 <h2>Career Goals</h2>
-                <p>Set a destination and track your progress as you grow.</p>
+                <p>
+                  Set destinations and track your progress as you grow.
+                </p>
               </div>
+
+              {!loading && !editing && (
+                <button
+                  className="cv-primary-button"
+                  onClick={handleAddGoal}
+                >
+                  <Plus size={17} />
+                  Add career goal
+                </button>
+              )}
             </div>
 
             {loading ? (
-              <p className="cv-empty-text">Loading your career goal...</p>
+              <p className="cv-empty-text">Loading your career goals...</p>
             ) : (
               <>
                 {error && <p className="cv-error-message">{error}</p>}
 
-                {editing ? (
+                {editing && (
                   <section className="cv-panel">
                     <div className="cv-panel-heading">
                       <div>
                         <span className="cv-section-kicker">
-                          {goal ? "UPDATE YOUR TARGET" : "GET STARTED"}
+                          {editingGoalId !== null
+                            ? "UPDATE YOUR TARGET"
+                            : "GET STARTED"}
                         </span>
-                        <h3>{goal ? "Edit career goal" : "Create your career goal"}</h3>
+                        <h3>
+                          {editingGoalId !== null
+                            ? "Edit career goal"
+                            : "Create your career goal"}
+                        </h3>
                       </div>
                       <div className="cv-panel-icon">
                         <Target size={20} />
@@ -247,18 +344,49 @@ export default function CareerGoals() {
 
                     <form onSubmit={handleSubmit} className="career-goal-form">
                       <label htmlFor="career_role">Target career role</label>
-                      <input
+
+                      <select
                         id="career_role"
-                        type="text"
                         value={form.career_role}
                         onChange={(event) =>
-                          setForm({ ...form, career_role: event.target.value })
+                          setForm({
+                            ...form,
+                            career_role: event.target.value,
+                          })
                         }
-                        placeholder="e.g. AI Engineer"
-                        minLength={2}
-                        maxLength={150}
                         required
-                      />
+                      >
+                        <option value="" disabled>
+                          Select your target career
+                        </option>
+
+                        {[
+                          "Software Engineer",
+                          "AI / Machine Learning Engineer",
+                          "Cybersecurity Analyst",
+                          "UI/UX Designer",
+                          "Digital Marketing Specialist",
+                          "Data Analyst",
+                          "Data Scientist",
+                          "Architect",
+                          "Medical Doctor",
+                          "Nurse",
+                          "Graphic Designer",
+                        ]
+                          .filter(
+                            (career) =>
+                              !goals.some(
+                                (goal) =>
+                                  goal.career_role.toLowerCase() === career.toLowerCase() &&
+                                  (editingGoalId === null || goal.id !== editingGoalId)
+                              )
+                          )
+                          .map((career) => (
+                            <option key={career} value={career}>
+                              {career}
+                            </option>
+                          ))}
+                      </select>
 
                       <label htmlFor="target_simulations">
                         Target completed simulations
@@ -296,11 +424,11 @@ export default function CareerGoals() {
                       />
 
                       <div className="career-goal-form-actions">
-                        {goal && (
+                        {goals.length > 0 && (
                           <button
                             type="button"
                             className="cv-outline-button"
-                            onClick={() => setEditing(false)}
+                            onClick={handleCancel}
                           >
                             Cancel
                           </button>
@@ -317,21 +445,71 @@ export default function CareerGoals() {
                       </div>
                     </form>
                   </section>
-                ) : goal ? (
-                  <>
-                    <section className="cv-panel career-goal-overview">
+                )}
+
+                {!editing && goals.length === 0 && (
+                  <section className="cv-panel">
+                    <div className="cv-panel-heading">
+                      <div>
+                        <span className="cv-section-kicker">
+                          YOUR NEXT CHAPTER
+                        </span>
+                        <h3>No career goals yet</h3>
+                        <p>
+                          Create your first goal to start tracking your
+                          professional growth.
+                        </p>
+                      </div>
+                      <div className="cv-panel-icon">
+                        <Target size={20} />
+                      </div>
+                    </div>
+                    <button
+                      className="cv-primary-button"
+                      onClick={handleAddGoal}
+                    >
+                      <Plus size={17} />
+                      Create your first goal
+                    </button>
+                  </section>
+                )}
+
+                {!editing &&
+                  goals.map((goal) => (
+                    <section
+                      className="cv-panel career-goal-overview"
+                      key={goal.id}
+                    >
                       <div className="cv-panel-heading">
                         <div>
-                          <span className="cv-section-kicker">YOUR TARGET ROLE</span>
+                          <span className="cv-section-kicker">
+                            YOUR TARGET ROLE
+                          </span>
                           <h3>{goal.career_role}</h3>
                         </div>
 
-                        <button
-                          className="cv-outline-button"
-                          onClick={() => setEditing(true)}
-                        >
-                          <Pencil size={15} /> Edit goal
-                        </button>
+                        <div className="career-goal-form-actions">
+                          <button
+                            className="cv-outline-button"
+                            onClick={() => handleEdit(goal)}
+                            disabled={deletingGoalId === goal.id}
+                          >
+                            <Pencil size={15} />
+                            Edit
+                          </button>
+
+                          <button
+                            className="cv-outline-button"
+                            onClick={() => handleDelete(goal.id)}
+                            disabled={deletingGoalId === goal.id}
+                            title="Delete career goal"
+                          >
+                            <Trash2 size={15} />
+                            {deletingGoalId === goal.id
+                              ? "Deleting..."
+                              : "Delete"}
+                          </button>
+                        </div>
                       </div>
 
                       <div className="career-goal-progress-grid">
@@ -341,15 +519,20 @@ export default function CareerGoals() {
                           </div>
                           <span>Completed simulations</span>
                           <strong>
-                            {goal.completed_simulations} / {goal.target_simulations}
+                            {goal.completed_simulations} /{" "}
+                            {goal.target_simulations}
                           </strong>
                           <div className="cv-progress-track">
                             <div
                               className="cv-progress-fill"
-                              style={{ width: `${goal.simulation_progress}%` }}
+                              style={{
+                                width: `${goal.simulation_progress}%`,
+                              }}
                             />
                           </div>
-                          <small>{goal.simulation_progress}% completed</small>
+                          <small>
+                            {goal.simulation_progress}% completed
+                          </small>
                         </div>
 
                         <div className="career-goal-progress-card">
@@ -363,10 +546,51 @@ export default function CareerGoals() {
                           <div className="cv-progress-track">
                             <div
                               className="cv-progress-fill"
-                              style={{ width: `${goal.xp_progress}%` }}
+                              style={{
+                                width: `${goal.xp_progress}%`,
+                              }}
                             />
                           </div>
                           <small>{goal.xp_progress}% completed</small>
+                        </div>
+
+                        <div className="career-goal-progress-card">
+                          <div className="career-goal-progress-icon">
+                            <BookOpen size={21} />
+                          </div>
+
+                          <span>Learning roadmap</span>
+
+                          <strong>
+                            {goal.completed_roadmap_tasks} /{" "}
+                            {goal.total_roadmap_tasks}
+                          </strong>
+
+                          <div className="cv-progress-track">
+                            <div
+                              className="cv-progress-fill"
+                              style={{
+                                width: `${goal.roadmap_progress}%`,
+                              }}
+                            />
+                          </div>
+
+                          <small>
+                            {goal.roadmap_progress}% completed
+                          </small>
+
+                          {goal.roadmap_session_id && (
+                            <button
+                              className="cv-outline-button"
+                              onClick={() =>
+                                navigate(
+                                  `/assessment/${goal.roadmap_session_id}`
+                                )
+                              }
+                            >
+                              Continue learning
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -374,18 +598,23 @@ export default function CareerGoals() {
                         {goal.is_completed ? (
                           <>
                             <CheckCircle size={19} />
-                            <span>Congratulations! You've achieved your career goal.</span>
+                            <span>
+                              Congratulations! You've achieved your career
+                              goal.
+                            </span>
                           </>
                         ) : (
                           <>
                             <Target size={19} />
-                            <span>Keep going. Every completed simulation brings you closer.</span>
+                            <span>
+                              Keep going. Every completed simulation brings
+                              you closer.
+                            </span>
                           </>
                         )}
                       </div>
                     </section>
-                  </>
-                ) : null}
+                  ))}
               </>
             )}
           </section>

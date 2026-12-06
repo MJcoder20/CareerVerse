@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import json
 
@@ -8,6 +9,7 @@ logger = logging.getLogger(__name__)
 OLLAMA_URL = "http://localhost:11434/api/chat"
 OLLAMA_FAST_MODEL = "qwen2.5:3b"
 OLLAMA_REASONING_MODEL = "qwen2.5:7b"
+OLLAMA_SEMAPHORE = asyncio.Semaphore(1)
 
 def select_ai_model(task: str) -> str:
     """
@@ -31,34 +33,35 @@ async def _generate_ollama_response(
     model: str = OLLAMA_FAST_MODEL,
 ) -> str | None:
     try:
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            response = await client.post(
-                OLLAMA_URL,
-                json={
-                    "model": model,
-                    "messages": [
-                        {
-                            "role": "system",
-                            "content": system_prompt,
+        async with OLLAMA_SEMAPHORE:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                response = await client.post(
+                    OLLAMA_URL,
+                    json={
+                        "model": model,
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": system_prompt,
+                            },
+                            {
+                                "role": "user",
+                                "content": prompt,
+                            },
+                        ],
+                        "stream": False,
+                        "options": {
+                            "temperature": 0.3,
+                            "num_predict": max_tokens,
                         },
-                        {
-                            "role": "user",
-                            "content": prompt,
-                        },
-                    ],
-                    "stream": False,
-                    "options": {
-                        "temperature": 0.3,
-                        "num_predict": max_tokens,
                     },
-                },
-            )
+                )
 
-            response.raise_for_status()
+                response.raise_for_status()
 
-            content = response.json()["message"]["content"].strip()
+                content = response.json()["message"]["content"].strip()
 
-            return content or None
+                return content or None
 
 
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
@@ -478,14 +481,19 @@ STRICT RULES:
     if coaching and not all(
             section in coaching for section in required_sections
     ):
+        missing_sections = [
+            section
+            for section in required_sections
+            if section not in coaching
+        ]
+
         logger.warning(
             "Career Coach AI response is incomplete. Missing sections: %s",
-            [
-                section
-                for section in required_sections
-                if section not in coaching
-            ],
+            missing_sections,
         )
+
+        coaching = None
+        coaching_text = fallback
 
     # Keep the AI-generated action plan and encouragement.
     action_plan = coaching_text.partition("## Action Plan")[2]
@@ -518,11 +526,11 @@ STRICT RULES:
         Keep improving one skill and completing one meaningful project at a time.
         """
 
-
     return (
             "## Current Performance\n\n"
             + deterministic_performance
-            + "\n\n## Recent Progress\n\n"
+            + "\n\n"
+            + "Recent Progress:\n\n"
             + deterministic_recent_progress
             + "\n\n## Priority Skills\n\n"
             + priority_skill_text

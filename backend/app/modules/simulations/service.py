@@ -13,6 +13,23 @@ from app.modules.simulations.scenario_catalog import get_scenario
 
 XP_PER_SIMULATION = 100
 
+CAREER_ROLE_SLUGS = {
+    "python developer": "python",
+    "software engineer": "software-engineer",
+    "data analyst": "data-analyst",
+    "architect": "architect",
+    "ai / machine learning engineer": "ai-ml-engineer",
+    "ai engineer": "ai-ml-engineer",
+    "machine learning engineer": "ai-ml-engineer",
+    "cybersecurity analyst": "cybersecurity-analyst",
+    "ui/ux designer": "ui-ux-designer",
+    "graphic designer": "graphic-designer",
+    "digital marketing specialist": "digital-marketing-specialist",
+    "data scientist": "data-scientist",
+    "medical doctor": "medical-doctor",
+    "nurse": "nurse",
+}
+
 ACHIEVEMENTS = {
     "first_simulation": {
         "title": "First Steps",
@@ -84,33 +101,19 @@ def unlock_achievement(db, user_id, achievement_key):
 
 
 def check_career_goal_milestones(db, user_id):
-    goal = (
+    goals = (
         db.query(CareerGoal)
         .filter(CareerGoal.user_id == user_id)
-        .first()
+        .all()
     )
 
-    if not goal:
+    if not goals:
         return []
 
     user = db.query(User).filter(User.id == user_id).first()
 
     if not user:
         return []
-
-    completed_simulations = (
-        db.query(SimulationSession)
-        .filter(
-            SimulationSession.user_id == user_id,
-            SimulationSession.status == "completed",
-        )
-        .count()
-    )
-
-    simulation_progress = min(
-        100,
-        round(completed_simulations / goal.target_simulations * 100),
-    )
 
     milestones = [
         (25, "career_goal_25"),
@@ -121,21 +124,58 @@ def check_career_goal_milestones(db, user_id):
 
     newly_unlocked = []
 
-    for target, achievement_key in milestones:
+    for goal in goals:
+        career_slug = CAREER_ROLE_SLUGS.get(
+            goal.career_role.strip().lower()
+        )
+
+        if not career_slug:
+            continue
+
+        sessions = (
+            db.query(SimulationSession)
+            .filter(
+                SimulationSession.user_id == user_id,
+                SimulationSession.career_slug == career_slug,
+            )
+            .all()
+        )
+
+        completed_sessions = [
+            session for session in sessions
+            if session.status == "completed"
+        ]
+
+        completed_simulations = len(completed_sessions)
+
+        current_xp = sum(
+            session.xp_awarded or 0
+            for session in completed_sessions
+        )
+
+        simulation_progress = min(
+            100,
+            round(
+                completed_simulations / goal.target_simulations * 100
+            ),
+        )
+
         xp_progress = min(
             100,
-            round(user.total_xp / goal.target_xp * 100),
+            round(current_xp / goal.target_xp * 100),
         )
 
         overall_progress = round(
             (simulation_progress + xp_progress) / 2
         )
 
-        if overall_progress >= target:
-            if unlock_achievement(db, user_id, achievement_key):
-                newly_unlocked.append(achievement_key)
+        for target, achievement_key in milestones:
+            if overall_progress >= target:
+                if unlock_achievement(db, user_id, achievement_key):
+                    newly_unlocked.append(achievement_key)
 
     return newly_unlocked
+
 
 def award_simulation_rewards(db, session):
     if session.xp_awarded:

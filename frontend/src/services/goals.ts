@@ -8,6 +8,10 @@ export interface CareerGoal {
   target_xp: number;
   completed_simulations: number;
   current_xp: number;
+  completed_roadmap_tasks: number;
+  total_roadmap_tasks: number;
+  roadmap_progress: number;
+  roadmap_session_id: number | null;
   simulation_progress: number;
   xp_progress: number;
   is_completed: boolean;
@@ -21,7 +25,7 @@ export interface CareerGoalInput {
   target_xp: number;
 }
 
-export const getCareerGoal = async (): Promise<CareerGoal | null> => {
+export const getCareerGoals = async (): Promise<CareerGoal[]> => {
   const response = await api.get("/goals");
   return response.data;
 };
@@ -34,8 +38,15 @@ export const createCareerGoal = async (
 };
 
 export const updateCareerGoal = async (
+  goalId: number,
   goal: CareerGoalInput
 ): Promise<CareerGoal> => {
-  const response = await api.put("/goals", goal);
+  const response = await api.put(`/goals/${goalId}`, goal);
   return response.data;
+};
+
+export const deleteCareerGoal = async (
+  goalId: number
+): Promise<void> => {
+  await api.delete(`/goals/${goalId}`);
 };

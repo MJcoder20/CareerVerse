@@ -5881,9 +5881,10 @@ input {
 
 .career-goal-progress-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
   margin-top: 24px;
+  align-items: stretch;
 }
 
 .career-goal-progress-card {
@@ -5945,6 +5946,19 @@ input {
   display: block;
   margin-bottom: 16px;
   font-size: 24px;
+}
+
+@media (max-width: 900px) {
+  .career-goal-progress-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .career-goal-progress-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
 }
 
 .cv-floating-card > div:last-child strong {

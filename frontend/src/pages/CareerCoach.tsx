@@ -20,6 +20,7 @@ import {
   ArrowRight,
   X, Menu,
 } from "lucide-react";
+import { getCareerGoals, type CareerGoal } from "../services/goals";
 import {
   careerCoachService,
   type CareerCoachResponse,
@@ -34,6 +35,10 @@ function CareerCoach() {
   const [error, setError] = useState("");
 
   const [activities, setActivities] = useState<LearningActivity[]>([]);
+  const [careerGoals, setCareerGoals] = useState<CareerGoal[]>([]);
+  const [activityFilter, setActivityFilter] = useState<
+    "all" | "assigned" | "unassigned"
+  >("all");
   const [activityProgress, setActivityProgress] =
     useState<LearningActivityProgress | null>(null);
 
@@ -58,6 +63,24 @@ function CareerCoach() {
       .toUpperCase() || "U";
 
   const closeSidebar = () => setSidebarOpen(false);
+
+  const filteredActivities = activities.filter((activity) => {
+    if (activityFilter === "assigned") {
+      return activity.career_goal_id !== null;
+    }
+
+    if (activityFilter === "unassigned") {
+      return activity.career_goal_id === null;
+    }
+
+    return true;
+  });
+
+  const getCareerRole = (goalId: number | null) => {
+    if (goalId === null) return null;
+
+    return careerGoals.find((goal) => goal.id === goalId)?.career_role ?? null;
+  };
 
   const navigateFromSidebar = (path: string) => {
     navigate(path);
@@ -91,13 +114,15 @@ function CareerCoach() {
       setActivityLoading(true);
       setActivityError("");
 
-      const [activityResult, progressResult] = await Promise.all([
+      const [activityResult, progressResult, goalsResult] = await Promise.all([
         careerCoachService.getActivities(),
         careerCoachService.getActivityProgress(),
+        getCareerGoals(),
       ]);
 
       setActivities(activityResult);
       setActivityProgress(progressResult);
+      setCareerGoals(goalsResult);
     } catch (err: any) {
       setActivityError(
         err.response?.data?.detail ||
@@ -536,73 +561,129 @@ function CareerCoach() {
             <div className="cv-activities-list">
               <h3>Your activities</h3>
 
+              <div className="cv-activity-filters">
+                <button
+                  type="button"
+                  className={`cv-activity-filter ${
+                    activityFilter === "all" ? "active" : ""
+                  }`}
+                  onClick={() => setActivityFilter("all")}
+                >
+                  All Activities ({activities.length})
+                </button>
+
+                <button
+                  type="button"
+                  className={`cv-activity-filter ${
+                    activityFilter === "assigned" ? "active" : ""
+                  }`}
+                  onClick={() => setActivityFilter("assigned")}
+                >
+                  Assigned ({activities.filter(
+                    (activity) => getCareerRole(activity.career_goal_id) !== null
+                  ).length})
+                </button>
+
+                <button
+                  type="button"
+                  className={`cv-activity-filter ${
+                    activityFilter === "unassigned" ? "active" : ""
+                  }`}
+                  onClick={() => setActivityFilter("unassigned")}
+                >
+                  Unassigned ({activities.filter(
+                    (activity) => getCareerRole(activity.career_goal_id) === null
+                  ).length})
+                </button>
+              </div>
+
               {activities.length === 0 ? (
                 <p>
                   No learning activities yet. Create your first activity above!
                 </p>
+              ) : filteredActivities.length === 0 ? (
+                <p>
+                  No {activityFilter === "assigned" ? "assigned" : "unassigned"} activities found.
+                </p>
               ) : (
-                activities.map((activity) => (
-                  <div className="cv-panel cv-activity-card" key={activity.id}>
-                    <div className="cv-panel-heading cv-activity-card-header">
-                      <div>
-                        <h3>{activity.title}</h3>
-                        {activity.skill && <p>Skill: {activity.skill}</p>}
+                filteredActivities.map((activity) => {
+                  const careerRole = getCareerRole(activity.career_goal_id);
+
+                  return (
+                    <div className="cv-panel cv-activity-card" key={activity.id}>
+                      <div className="cv-panel-heading cv-activity-card-header">
+                        <div>
+                          <h3>{activity.title}</h3>
+
+                          {activity.skill && <p>Skill: {activity.skill}</p>}
+
+                          <span
+                            className={`cv-activity-assignment ${
+                              careerRole ? "" : "unassigned"
+                            }`}
+                          >
+                            <Target size={13} />
+                            {careerRole || "Unassigned"}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="cv-icon-button"
+                          onClick={() => handleDeleteActivity(activity.id)}
+                          title="Delete activity"
+                        >
+                          <Trash2 size={18} />
+                        </button>
                       </div>
 
-                      <button
-                        type="button"
-                        className="cv-icon-button"
-                        onClick={() => handleDeleteActivity(activity.id)}
-                        title="Delete activity"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-
-                    <p className="cv-activity-description">{activity.description}</p>
-
-                    <div className="cv-activity-status">
-                      <label>Status</label>
-                      <select
-                        value={activity.status}
-                        onChange={(e) =>
-                          handleUpdateActivity(
-                            activity.id,
-                            e.target.value as LearningActivity["status"]
-                          )
-                        }
-                      >
-                        <option value="pending">Pending</option>
-                        <option value="in_progress">In progress</option>
-                        <option value="completed">Completed</option>
-                      </select>
-                    </div>
-
-                    <div className="cv-activity-evidence">
-                      <p>
-                        <strong>Evidence:</strong>{" "}
-                        {activity.evidence || "No evidence added yet."}
+                      <p className="cv-activity-description">
+                        {activity.description}
                       </p>
 
-                      <button
-                        type="button"
-                        className="cv-secondary-button"
-                        onClick={() => {
-                          const evidence = window.prompt(
-                            "Add evidence (project link, GitHub URL, or description):",
-                            activity.evidence || ""
-                          );
-
-                          if (evidence !== null) {
-                            handleSaveEvidence(activity.id, evidence);
+                      <div className="cv-activity-status">
+                        <label>Status</label>
+                        <select
+                          value={activity.status}
+                          onChange={(e) =>
+                            handleUpdateActivity(
+                              activity.id,
+                              e.target.value as LearningActivity["status"]
+                            )
                           }
-                        }}
-                      >
-                        Add or edit evidence
-                      </button>
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="in_progress">In progress</option>
+                          <option value="completed">Completed</option>
+                        </select>
+                      </div>
+
+                      <div className="cv-activity-evidence">
+                        <p>
+                          <strong>Evidence:</strong>{" "}
+                          {activity.evidence || "No evidence added yet."}
+                        </p>
+
+                        <button
+                          type="button"
+                          className="cv-secondary-button"
+                          onClick={() => {
+                            const evidence = window.prompt(
+                              "Add evidence (project link, GitHub URL, or description):",
+                              activity.evidence || ""
+                            );
+
+                            if (evidence !== null) {
+                              handleSaveEvidence(activity.id, evidence);
+                            }
+                          }}
+                        >
+                          Add or edit evidence
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

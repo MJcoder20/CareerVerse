@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -18,8 +19,9 @@ import {
   TrendingUp,
   Menu,
   X,
-  Award, CheckCircle,
-    Lock,
+  Award,
+  CheckCircle,
+  Lock,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -29,12 +31,10 @@ import {
   type SimulationAnalytics,
 } from "../services/simulation";
 import {
-  getCareerGoal,
+  getCareerGoals,
   type CareerGoal,
 } from "../services/goals";
 import type { SimulationHistoryItem } from "../types/simulationHistory";
-
-
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -50,7 +50,7 @@ export default function Dashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activityPeriod, setActivityPeriod] = useState<"week" | "month">("week");
 
-  const [careerGoal, setCareerGoal] = useState<CareerGoal | null>(null);
+  const [careerGoals, setCareerGoals] = useState<CareerGoal[]>([]);
   const [goalLoading, setGoalLoading] = useState(true);
 
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -63,6 +63,12 @@ export default function Dashboard() {
     setProgressError(null);
     setAnalyticsError(null);
     setGoalError(null);
+
+    setHistoryLoading(true);
+    setProgressLoading(true);
+    setAnalyticsLoading(true);
+    setGoalLoading(true);
+
     simulationService
       .getHistory()
       .then(setHistory)
@@ -90,11 +96,11 @@ export default function Dashboard() {
       })
       .finally(() => setAnalyticsLoading(false));
 
-    getCareerGoal()
-      .then(setCareerGoal)
-      .catch((error) => {
-        console.error("Failed to load career goal:", error);
-        setGoalError("Unable to load your career goal.");
+    getCareerGoals()
+      .then(setCareerGoals)
+      .catch((error: unknown) => {
+        console.error("Failed to load career goals:", error);
+        setGoalError("Unable to load your career goals.");
       })
       .finally(() => setGoalLoading(false));
   }, []);
@@ -103,32 +109,29 @@ export default function Dashboard() {
     loadDashboardData();
   }, [loadDashboardData, location.key]);
 
-
   const completed = history.filter(
     (item) => item.status === "completed"
   );
 
   const averageScore = analytics?.average_score ?? 0;
-
   const recentActivity = history.slice(0, 4);
-
-  const careerGoalProgress = careerGoal
-    ? Math.round(
-        (careerGoal.simulation_progress + careerGoal.xp_progress) / 2
-      )
-    : 0;
 
   const careerGoalMilestones = [25, 50, 75, 100];
 
-  const completedGoalMilestones = careerGoalMilestones.filter(
-    (milestone) => careerGoalProgress >= milestone
-  ).length;
+  const getCareerGoalProgress = (goal: CareerGoal) =>
+    Math.round(
+      (goal.simulation_progress + goal.xp_progress) / 2
+    );
 
-  const nextGoalMilestone = careerGoalMilestones.find(
-    (milestone) => careerGoalProgress < milestone
-  );
+  const getCompletedGoalMilestones = (goal: CareerGoal) =>
+    careerGoalMilestones.filter(
+      (milestone) => getCareerGoalProgress(goal) >= milestone
+    ).length;
 
-
+  const getNextGoalMilestone = (goal: CareerGoal) =>
+    careerGoalMilestones.find(
+      (milestone) => getCareerGoalProgress(goal) < milestone
+    );
 
   const activityChartData = Array.from(
     { length: activityPeriod === "week" ? 7 : 30 },
@@ -150,10 +153,7 @@ export default function Dashboard() {
           );
         }).length ?? 0;
 
-      return {
-        date,
-        count,
-      };
+      return { date, count };
     }
   );
 
@@ -168,10 +168,7 @@ export default function Dashboard() {
     1
   ) * 100;
 
-  const simulationPerformanceScore = Math.min(
-    averageScore,
-    100
-  );
+  const simulationPerformanceScore = Math.min(averageScore, 100);
 
   const xpProgressScore = Math.min(
     (progress?.total_xp ?? 0) / 2000,
@@ -195,10 +192,10 @@ export default function Dashboard() {
     careerReadinessScore >= 80
       ? "Career Ready"
       : careerReadinessScore >= 60
-      ? "Almost There"
-      : careerReadinessScore >= 40
-      ? "Making Progress"
-      : "Just Getting Started";
+        ? "Almost There"
+        : careerReadinessScore >= 40
+          ? "Making Progress"
+          : "Just Getting Started";
 
   const firstName = user?.full_name?.split(" ")[0] || "Explorer";
   const initials = user?.full_name
@@ -224,16 +221,12 @@ export default function Dashboard() {
     switch (key) {
       case "first_simulation":
         return <Star size={18} />;
-
       case "career_explorer_3":
         return <Target size={18} />;
-
       case "rising_professional_5":
         return <Zap size={18} />;
-
       case "high_performer_27":
         return <Trophy size={18} />;
-
       default:
         return <Award size={18} />;
     }
@@ -243,14 +236,11 @@ export default function Dashboard() {
     switch (key) {
       case "first_simulation":
         return { label: "Common", className: "common" };
-
       case "career_explorer_3":
       case "high_performer_27":
         return { label: "Rare", className: "rare" };
-
       case "rising_professional_5":
         return { label: "Epic", className: "epic" };
-
       default:
         return { label: "Common", className: "common" };
     }
@@ -264,7 +254,6 @@ export default function Dashboard() {
       new Date(b.unlocked_at ?? 0).getTime() -
       new Date(a.unlocked_at ?? 0).getTime()
   )[0];
-
 
   const recentAchievements = (progress?.achievements ?? [])
     .filter((achievement) => achievement.unlocked)
@@ -293,7 +282,6 @@ export default function Dashboard() {
       );
     })
     .slice(0, 4);
-
 
   const careerMilestones = [
     {
@@ -394,6 +382,7 @@ export default function Dashboard() {
             <History size={19} />
             <span>My simulations</span>
           </button>
+
           <button
             className="cv-nav-item"
             onClick={() => navigateFromSidebar("/achievements")}
@@ -401,6 +390,7 @@ export default function Dashboard() {
             <Trophy size={19} />
             <span>Achievements</span>
           </button>
+
           <button
             className="cv-nav-item"
             onClick={() => navigateFromSidebar("/goals")}
@@ -409,6 +399,7 @@ export default function Dashboard() {
             <span>Career Goals</span>
             <ArrowUpRight size={15} className="cv-nav-arrow" />
           </button>
+
           <button
             className="cv-nav-item"
             onClick={() => navigateFromSidebar("/career-coach")}
@@ -484,6 +475,7 @@ export default function Dashboard() {
                 Here's how your journey is going.
               </p>
             </div>
+
             <button
               className="cv-outline-button"
               onClick={() => navigate("/history")}
@@ -502,6 +494,7 @@ export default function Dashboard() {
                 Discover career paths, step into real-world scenarios,
                 and build the skills that matter.
               </p>
+
               <div className="cv-hero-actions">
                 <button
                   className="cv-primary-button"
@@ -509,13 +502,13 @@ export default function Dashboard() {
                 >
                   Explore careers <ArrowRight size={17} />
                 </button>
+
                 <button
                   className="cv-hero-link"
                   onClick={() => navigate("/simulation")}
                 >
                   Try the Software Engineer simulation <ArrowUpRight size={16} />
                 </button>
-
               </div>
             </div>
 
@@ -526,145 +519,198 @@ export default function Dashboard() {
               <div className="cv-hero-symbol">
                 <GraduationCap size={68} strokeWidth={1.2} />
               </div>
+
               <div className="cv-floating-card cv-floating-top">
                 <div className="cv-floating-icon"><Zap size={16} /></div>
-                <div><strong>Keep growing</strong><span>Unlock your potential</span></div>
+                <div>
+                  <strong>Keep growing</strong>
+                  <span>Unlock your potential</span>
+                </div>
               </div>
+
               <div className="cv-floating-card cv-floating-bottom">
                 <div className="cv-floating-icon purple"><Trophy size={16} /></div>
-                <div><strong>{progress?.total_xp ?? 0} XP earned</strong><span>Your progress matters</span></div>
+                <div>
+                  <strong>{progress?.total_xp ?? 0} XP earned</strong>
+                  <span>Your progress matters</span>
+                </div>
               </div>
             </div>
           </section>
 
-          {(
-            <section className="cv-section career-dashboard-goal">
-              <div className="cv-section-heading">
-                <div>
-                  <div className="cv-section-kicker">
-                    <Target size={15} /> YOUR CAREER JOURNEY
-                  </div>
-                  <h2>Career Goal</h2>
+          {/* Multiple Career Goals */}
+          <section className="cv-section career-dashboard-goal">
+            <div className="cv-section-heading">
+              <div>
+                <div className="cv-section-kicker">
+                  <Target size={15} /> YOUR CAREER JOURNEY
                 </div>
-
-                <button
-                  className="cv-outline-button"
-                  onClick={() => navigate("/goals")}
-                >
-                  {careerGoal ? "Edit goal" : "Set a goal"}
-                  <ArrowUpRight size={16} />
-                </button>
+                <h2>Career Goals</h2>
               </div>
 
-              {goalLoading ? (
-                <div className="cv-panel">
-                  <p>Loading your career goal...</p>
-                </div>
-              ) : goalError ? (
-                <div className="cv-panel">
-                  <p>{goalError}</p>
-                </div>
-              ) : careerGoal ? (
-                <div className="cv-panel">
-                  <div className="career-goal-overview">
-                    <div>
-                      <span>Target career role</span>
-                      <h3>{careerGoal.career_role}</h3>
-                    </div>
-                    {careerGoal.is_completed && (
-                      <div className="career-goal-status">
-                        <CheckCircle size={17} />
-                        Goal achieved!
-                      </div>
-                    )}
-                  </div>
+              <button
+                className="cv-outline-button"
+                onClick={() => navigate("/goals")}
+              >
+                Manage goals <ArrowUpRight size={16} />
+              </button>
+            </div>
 
-                  <div className="career-goal-progress-grid">
-                    <div className="career-goal-progress-card">
-                      <div className="career-goal-progress-icon">
-                        <BriefcaseBusiness size={21} />
-                      </div>
-                      <span>Completed simulations</span>
-                      <strong>
-                        {careerGoal.completed_simulations} / {careerGoal.target_simulations}
-                      </strong>
-                      <div className="cv-progress-track">
-                        <div
-                          className="cv-progress-fill"
-                          style={{ width: `${careerGoal.simulation_progress}%` }}
-                        />
-                      </div>
-                      <small>{careerGoal.simulation_progress}% completed</small>
-                    </div>
+            {goalLoading ? (
+              <div className="cv-panel">
+                <p>Loading your career goals...</p>
+              </div>
+            ) : goalError ? (
+              <div className="cv-panel">
+                <p>{goalError}</p>
+              </div>
+            ) : careerGoals.length > 0 ? (
+              <div className="career-dashboard-goals-list">
+                {careerGoals.map((goal) => {
+                  const goalProgress = getCareerGoalProgress(goal);
+                  const completedGoalMilestones =
+                    getCompletedGoalMilestones(goal);
+                  const nextGoalMilestone =
+                    getNextGoalMilestone(goal);
 
-                    <div className="career-goal-progress-card">
-                      <div className="career-goal-progress-icon">
-                        <Zap size={21} />
-                      </div>
-                      <span>Experience points</span>
-                      <strong>
-                        {careerGoal.current_xp} / {careerGoal.target_xp} XP
-                      </strong>
-                      <div className="cv-progress-track">
-                        <div
-                          className="cv-progress-fill"
-                          style={{ width: `${careerGoal.xp_progress}%` }}
-                        />
-                      </div>
-                      <small>{careerGoal.xp_progress}% completed</small>
-                    </div>
-                  </div>
-                  <div className="career-goal-milestones">
-                    <div className="career-goal-milestones-heading">
-                      <div>
-                        <span>OVERALL PROGRESS</span>
-                        <strong>{careerGoalProgress}%</strong>
-                      </div>
-
-                      <small>
-                        {completedGoalMilestones} of {careerGoalMilestones.length} milestones completed
-                      </small>
-                    </div>
-
-                    <div className="career-goal-milestone-track">
-                      {careerGoalMilestones.map((milestone) => (
-                        <div
-                          key={milestone}
-                          className={`career-goal-milestone ${
-                            careerGoalProgress >= milestone ? "completed" : ""
-                          }`}
-                        >
-                          <div className="career-goal-milestone-dot">
-                            {careerGoalProgress >= milestone && "✓"}
-                          </div>
-                          <span>{milestone}%</span>
+                  return (
+                    <div
+                      className="cv-panel career-dashboard-goal-card"
+                      key={goal.id}
+                    >
+                      <div className="career-goal-overview">
+                        <div>
+                          <span>Target career role</span>
+                          <h3>{goal.career_role}</h3>
                         </div>
-                      ))}
+
+                        {goal.is_completed && (
+                          <div className="career-goal-status">
+                            <CheckCircle size={17} />
+                            Goal achieved!
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="career-goal-progress-grid">
+                        <div className="career-goal-progress-card">
+                          <div className="career-goal-progress-icon">
+                            <BriefcaseBusiness size={21} />
+                          </div>
+                          <span>Completed simulations</span>
+                          <strong>
+                            {goal.completed_simulations} / {goal.target_simulations}
+                          </strong>
+                          <div className="cv-progress-track">
+                            <div
+                              className="cv-progress-fill"
+                              style={{
+                                width: `${goal.simulation_progress}%`,
+                              }}
+                            />
+                          </div>
+                          <small>
+                            {goal.simulation_progress}% completed
+                          </small>
+                        </div>
+
+                        <div className="career-goal-progress-card">
+                          <div className="career-goal-progress-icon">
+                            <Zap size={21} />
+                          </div>
+                          <span>Experience points</span>
+                          <strong>
+                            {goal.current_xp} / {goal.target_xp} XP
+                          </strong>
+                          <div className="cv-progress-track">
+                            <div
+                              className="cv-progress-fill"
+                              style={{
+                                width: `${goal.xp_progress}%`,
+                              }}
+                            />
+                          </div>
+                          <small>{goal.xp_progress}% completed</small>
+                        </div>
+
+                        <div className="career-goal-progress-card">
+                          <div className="career-goal-progress-icon">
+                            <GraduationCap size={21} />
+                          </div>
+                          <span>Roadmap tasks</span>
+                          <strong>
+                            {goal.completed_roadmap_tasks} / {goal.total_roadmap_tasks}
+                          </strong>
+                          <div className="cv-progress-track">
+                            <div
+                              className="cv-progress-fill"
+                              style={{
+                                width: `${goal.roadmap_progress}%`,
+                              }}
+                            />
+                          </div>
+                          <small>
+                            {goal.roadmap_progress}% completed
+                          </small>
+                        </div>
+                      </div>
+
+                      <div className="career-goal-milestones">
+                        <div className="career-goal-milestones-heading">
+                          <div>
+                            <span>OVERALL PROGRESS</span>
+                            <strong>{goalProgress}%</strong>
+                          </div>
+
+                          <small>
+                            {completedGoalMilestones} of {careerGoalMilestones.length} milestones completed
+                          </small>
+                        </div>
+
+                        <div className="career-goal-milestone-track">
+                          {careerGoalMilestones.map((milestone) => (
+                            <div
+                              key={milestone}
+                              className={`career-goal-milestone ${
+                                goalProgress >= milestone ? "completed" : ""
+                              }`}
+                            >
+                              <div className="career-goal-milestone-dot">
+                                {goalProgress >= milestone && "✓"}
+                              </div>
+                              <span>{milestone}%</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <p className="career-goal-next-milestone">
+                          {goal.is_completed
+                            ? "Congratulations! You've achieved this career goal."
+                            : nextGoalMilestone
+                              ? `Next milestone: reach ${nextGoalMilestone}% overall progress.`
+                              : "You're almost there!"}
+                        </p>
+                      </div>
                     </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="cv-panel">
+                <p>
+                  You haven't set any career goals yet. Choose your target
+                  roles and start tracking your progress!
+                </p>
+                <button
+                  className="cv-primary-button"
+                  onClick={() => navigate("/goals")}
+                >
+                  Create your first career goal <ArrowRight size={17} />
+                </button>
+              </div>
+            )}
+          </section>
 
-                    <p className="career-goal-next-milestone">
-                      {careerGoal.is_completed
-                        ? "Congratulations! You've achieved your career goal."
-                        : nextGoalMilestone
-                          ? `Next milestone: reach ${nextGoalMilestone}% overall progress.`
-                          : "You're almost there!"}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="cv-panel">
-                  <p>You haven't set a career goal yet. Choose your target role and start tracking your progress!</p>
-                  <button
-                    className="cv-primary-button"
-                    onClick={() => navigate("/goals")}
-                  >
-                    Create your career goal <ArrowRight size={17} />
-                  </button>
-                </div>
-              )}
-            </section>
-
-          )}
           {!progressLoading && !historyLoading && (
             <section className="cv-section career-readiness-section">
               <div className="cv-section-heading">
@@ -747,7 +793,9 @@ export default function Dashboard() {
                 {progressError && (
                   <span className="cv-stat-description">{progressError}</span>
                 )}
-                <div className="cv-stat-bottom"><TrendingUp size={14} /> Keep building momentum</div>
+                <div className="cv-stat-bottom">
+                  <TrendingUp size={14} /> Keep building momentum
+                </div>
               </article>
 
               <article className="cv-stat-card">
@@ -755,7 +803,9 @@ export default function Dashboard() {
                   <div className="cv-stat-icon blue"><Target size={19} /></div>
                   <span className="cv-stat-caption">PRACTICE</span>
                 </div>
-                <strong>{historyLoading ? "—" : progress?.completed_simulations ?? completed.length}</strong>
+                <strong>
+                  {historyLoading ? "—" : progress?.completed_simulations ?? completed.length}
+                </strong>
                 <span className="cv-stat-description">Completed simulations</span>
                 {historyError && (
                   <span className="cv-stat-description">{historyError}</span>
@@ -783,7 +833,11 @@ export default function Dashboard() {
                   <div className="cv-stat-icon green"><Trophy size={19} /></div>
                   <span className="cv-stat-caption">ACHIEVEMENTS</span>
                 </div>
-                <strong>{progressLoading ? "—" : progress?.achievements.filter((achievement) => achievement.unlocked).length ?? 0}</strong>
+                <strong>
+                  {progressLoading
+                    ? "—"
+                    : progress?.achievements.filter((achievement) => achievement.unlocked).length ?? 0}
+                </strong>
                 <span className="cv-stat-description">Milestones unlocked</span>
                 <div className="cv-stat-bottom">Celebrate your wins</div>
               </article>
@@ -798,6 +852,7 @@ export default function Dashboard() {
                 </span>
                 <h2>Career Progress Analytics</h2>
               </div>
+
               <div className="cv-activity-period-controls">
                 <button
                   className={activityPeriod === "week" ? "active" : ""}
@@ -805,7 +860,6 @@ export default function Dashboard() {
                 >
                   7 days
                 </button>
-
                 <button
                   className={activityPeriod === "month" ? "active" : ""}
                   onClick={() => setActivityPeriod("month")}
@@ -915,7 +969,6 @@ export default function Dashboard() {
                             key={item.session_id}
                           >
                             <strong>{item.percentage}%</strong>
-
                             <div className="cv-score-bar-track">
                               <div
                                 className="cv-score-bar-fill"
@@ -924,7 +977,6 @@ export default function Dashboard() {
                                 }}
                               />
                             </div>
-
                             <span>
                               {new Date(item.completed_at).toLocaleDateString("en", {
                                 month: "short",
@@ -944,8 +996,6 @@ export default function Dashboard() {
                       Your assessment scores over time, from oldest to newest.
                     </p>
                   </div>
-
-
 
                   <div className="cv-panel cv-career-analytics">
                     <div className="cv-panel-heading">
@@ -985,6 +1035,7 @@ export default function Dashboard() {
                     )}
                   </div>
                 </div>
+
                 <div className="cv-panel cv-growth-insights">
                   <div className="cv-panel-heading">
                     <div>
@@ -1084,22 +1135,26 @@ export default function Dashboard() {
                 <span>Level progress</span>
                 <strong>{Math.round(progress?.level_progress ?? 0)}%</strong>
               </div>
+
               <div className="cv-level-milestones">
                 <span>Level {progress?.level ?? 1}</span>
                 <span>Level {(progress?.level ?? 1) + 1}</span>
               </div>
+
               <div className="cv-progress-track">
                 <div
                   className="cv-progress-fill"
-                  style={{ width: `${Math.min(100, progress?.level_progress ?? 0)}%` }}
+                  style={{
+                    width: `${Math.min(100, progress?.level_progress ?? 0)}%`,
+                  }}
                 />
               </div>
+
               <div className="cv-progress-footer">
                 <span>{progress?.xp_in_level ?? 0} XP earned this level</span>
                 <span>{progress?.xp_to_next_level ?? 500} XP to next level</span>
               </div>
             </section>
-
 
             {latestAchievement && (
               <div className="cv-latest-achievement">
@@ -1162,9 +1217,7 @@ export default function Dashboard() {
                           <span className={`achievement-rarity ${rarity.className}`}>
                             {rarity.label}
                           </span>
-
                           <strong>{achievement.title}</strong>
-
                           <span className="cv-achievement-showcase-xp">
                             <Zap size={13} />
                             +{achievement.xp_reward} XP
@@ -1274,9 +1327,7 @@ export default function Dashboard() {
                 >
                   View all <ArrowRight size={15} />
                 </button>
-
               </div>
-
 
               {historyLoading ? (
                 <p className="cv-empty-text">Loading your activity...</p>
@@ -1340,7 +1391,6 @@ export default function Dashboard() {
                   </button>
                 </div>
               )}
-
             </section>
 
             <section className="cv-panel cv-quick-panel">
@@ -1377,7 +1427,6 @@ export default function Dashboard() {
                 </div>
                 <ArrowUpRight size={18} />
               </button>
-
             </section>
           </div>
 

@@ -1,7 +1,12 @@
+import logging
+import hashlib
+import json
+import time
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.core.rate_limiter import limiter
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.user import User
@@ -45,10 +50,20 @@ def resolve_career_slug(career_role: str) -> str | None:
 
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+COACHING_CACHE = {}
+COACHING_CACHE_TTL = 600  # 10 minutes
+
+def get_coaching_cache_key(user_id: int, context: dict) -> str:
+    context_json = json.dumps(context, sort_keys=True, default=str)
+    context_hash = hashlib.sha256(context_json.encode()).hexdigest()
+    return f"{user_id}:{context_hash}"
 
 
 @router.get("/insights")
+@limiter.limit("5/minute")
 async def get_career_coaching(
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -333,7 +348,31 @@ async def get_career_coaching(
         },
     }
 
-    coaching = await generate_career_coaching(context)
+    now = time.time()
+
+    expired_keys = [
+        key
+        for key, entry in COACHING_CACHE.items()
+        if now - entry["timestamp"] >= COACHING_CACHE_TTL
+    ]
+
+    for key in expired_keys:
+        del COACHING_CACHE[key]
+
+    cache_key = get_coaching_cache_key(current_user.id, context)
+    cached_coaching = COACHING_CACHE.get(cache_key)
+
+    if cached_coaching and time.time() - cached_coaching["timestamp"] < COACHING_CACHE_TTL:
+        logger.info("Career coaching cache HIT for user_id=%s", current_user.id)
+        coaching = cached_coaching["value"]
+    else:
+        logger.info("Career coaching cache MISS for user_id=%s", current_user.id)
+        coaching = await generate_career_coaching(context)
+
+        COACHING_CACHE[cache_key] = {
+            "value": coaching,
+            "timestamp": time.time(),
+        }
 
     return {
         "career_role": goal.career_role,

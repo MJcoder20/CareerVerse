@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
+from app.core.rate_limiter import limiter
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 
@@ -31,7 +32,9 @@ router = APIRouter()
 
 
 @router.post("/start", response_model=SimulationResponse)
+@limiter.limit("5/minute")
 def start(
+    request: Request,
     data: SimulationStartRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -371,7 +374,9 @@ def get_simulation(
     "/{session_id}/decisions",
     response_model=SimulationResponse,
 )
+@limiter.limit("10/minute")
 async def make_decision(
+    request: Request,
     session_id: int,
     data: DecisionRequest,
     db: Session = Depends(get_db),

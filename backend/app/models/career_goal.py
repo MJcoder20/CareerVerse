@@ -4,6 +4,7 @@ from sqlalchemy import (
     String,
     DateTime,
     ForeignKey,
+    CheckConstraint,
     func,
 )
 
@@ -13,13 +14,23 @@ from app.core.database import Base
 class CareerGoal(Base):
     __tablename__ = "career_goals"
 
+    __table_args__ = (
+        CheckConstraint(
+            "target_simulations >= 1",
+            name="ck_career_goal_target_simulations_positive",
+        ),
+        CheckConstraint(
+            "target_xp >= 100",
+            name="ck_career_goal_target_xp_positive",
+        ),
+    )
+
     id = Column(Integer, primary_key=True, index=True)
 
     user_id = Column(
         Integer,
         ForeignKey("users.id"),
         nullable=False,
-        unique=True,
         index=True,
     )
 
