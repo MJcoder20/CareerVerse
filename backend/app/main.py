@@ -34,6 +34,20 @@ app = FastAPI(
     debug=settings.DEBUG,
 )
 
+@app.middleware("http")
+async def log_cloudflare_header_presence(request, call_next):
+    if request.url.path == "/api/v1/career-coach/insights":
+        header_present = bool(
+            request.headers.get("cf-connecting-ip")
+        )
+
+        logging.getLogger(__name__).info(
+            "Career Coach request: CF-Connecting-IP present=%s",
+            header_present,
+        )
+
+    return await call_next(request)
+
 app.add_middleware(SecurityHeadersMiddleware)
 
 app.state.limiter = limiter
