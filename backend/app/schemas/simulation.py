@@ -31,6 +31,37 @@ class LevelUpData(BaseModel):
     new_level: int
     xp_earned: int
 
+class IncidentReport(BaseModel):
+    title: str
+    status: str
+    severity: str
+    reported_at: str
+    summary: str
+    impact: str
+
+
+class MonitoringMetric(BaseModel):
+    label: str
+    value: str
+
+
+class MonitoringData(BaseModel):
+    title: str
+    metrics: list[MonitoringMetric]
+
+
+class TeamMessage(BaseModel):
+    sender: str
+    role: str
+    time: str
+    message: str
+
+
+class SimulationEvidence(BaseModel):
+    incident_report: IncidentReport | None = None
+    monitoring: MonitoringData | None = None
+    team_messages: list[TeamMessage] = []
+
 class SimulationResponse(BaseModel):
     session_id: int
     career: str
@@ -43,6 +74,7 @@ class SimulationResponse(BaseModel):
     score: int
     title: str
     message: str
+    evidence: SimulationEvidence | None = None
     options: list[SimulationOption]
     feedback: str | None = None
     manager_dialogue: str | None = None

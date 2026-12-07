@@ -1,4 +1,5 @@
 import asyncio
+import re
 import logging
 import json
 
@@ -79,6 +80,7 @@ async def _generate_ollama_response(
         return None
 
 
+
 async def generate_manager_dialogue(
     career: str,
     scenario: str,
@@ -86,33 +88,62 @@ async def generate_manager_dialogue(
     decision_feedback: str,
     next_situation: str,
     employee_name: str = "Engineer",
+    incident_history: list | None = None,
 ) -> str:
+    history_text = "\n".join(
+        f"- {item}"
+        for item in (incident_history or [])
+    ) or "No previous decisions recorded."
+
     prompt = f"""
 You are Sarah, an experienced engineering manager at NexaTech.
 
-The employee's name is {employee_name}.
-Career: {career}
-Scenario: {scenario}
-Employee decision: {decision}
-Verified decision feedback: {decision_feedback}
-Next situation: {next_situation}
+You are supervising an employee during a live production incident.
+Maintain a consistent professional personality throughout the incident.
+
+EMPLOYEE:
+{employee_name}
+
+CAREER:
+{career}
+
+INCIDENT:
+{scenario}
+
+PREVIOUS INCIDENT HISTORY:
+{history_text}
+
+LATEST EMPLOYEE DECISION:
+{decision}
+
+VERIFIED DECISION FEEDBACK:
+{decision_feedback}
+
+CURRENT SITUATION:
+{next_situation}
 
 Respond directly to {employee_name} as Sarah.
 
-Your response must:
-1. Acknowledge the actual decision.
-2. Explain its professional implications.
-3. React naturally to the verified findings.
-4. Introduce the next situation.
-5. Ask one useful follow-up question if appropriate.
+Your response should:
+1. Acknowledge the employee's actual decision.
+2. React naturally to its professional implications.
+3. Connect the decision to earlier events when relevant.
+4. Explain why the latest findings matter.
+5. Introduce the next situation naturally.
+6. Ask one useful follow-up question when appropriate.
 
-Rules:
-- Use only the facts provided.
-- Never invent logs, metrics, or technical findings.
+REALISM RULES:
+- Sound like a real engineering manager during a production incident.
+- Be professional, calm, and occasionally urgent when appropriate.
+- Use only the facts supplied.
+- Never invent logs, metrics, messages, or technical findings.
 - Never change scores or simulation outcomes.
-- Do not use placeholders such as [Employee's Name].
-- Keep the response under 130 words.
-- Sound like a realistic engineering manager.
+- Do not repeat the same generic encouragement.
+- Do not use placeholders.
+- Keep the response under 150 words.
+- Do not reveal the correct answer directly.
+
+Return only Sarah's dialogue.
 """
 
     fallback = (
@@ -123,11 +154,11 @@ Rules:
     dialogue = await _generate_ollama_response(
         prompt=prompt,
         system_prompt=(
-            "You are Sarah, a realistic engineering manager "
-            "in a professional simulation."
+            "You are Sarah, a realistic and consistent engineering "
+            "manager supervising a production incident."
         ),
         timeout=60.0,
-        max_tokens=220,
+        max_tokens=250,
         model=OLLAMA_FAST_MODEL,
     )
 
@@ -537,4 +568,208 @@ STRICT RULES:
             + "\n\n"
             + action_plan
     )
+
+
+
+async def generate_learning_milestones(
+    activity: dict,
+) -> list[dict]:
+    """
+    Generate practical, ordered learning milestones for an activity.
+    Returns a deterministic fallback if Ollama is unavailable.
+    """
+
+    activity_json = json.dumps(
+        activity,
+        ensure_ascii=False,
+        indent=2,
+        default=str,
+    )
+
+    existing_milestones = activity.get("existing_milestones") or []
+
+    existing_titles = [
+        str(milestone.get("title", "")).strip()
+        for milestone in existing_milestones
+        if isinstance(milestone, dict) and milestone.get("title")
+    ]
+
+    existing_titles_text = json.dumps(
+        existing_titles,
+        ensure_ascii=False,
+        indent=2,
+    )
+
+    prompt = f"""
+Create a practical milestone plan for this learning activity.
+
+ACTIVITY DATA:
+{activity_json}
+
+ALREADY EXISTING MILESTONES (DO NOT REPEAT THESE):
+{existing_titles_text}
+
+Do not generate milestones that match or substantially overlap
+with any existing milestone, even if the wording is different.
+Suggest only genuinely new learning stages.
+
+Generate between 3 and 6 milestones.
+
+Each milestone must:
+- Have a short, specific, actionable title.
+- Represent a meaningful stage of learning.
+- Follow a logical learning sequence.
+- Be appropriate for the activity's skill level.
+- Lead toward the activity's completion goal.
+- Avoid repeating the same task in different words.
+- Include a short explanation of what the learner should accomplish.
+
+Use the supplied learning tasks, description, skill, and portfolio
+project when available.
+
+Do not invent completed achievements or claim the learner has
+already mastered anything.
+
+Return ONLY valid JSON in this exact format:
+{{
+  "milestones": [
+    {{
+      "title": "Milestone title",
+      "reason": "What the learner should accomplish"
+    }}
+  ]
+}}
+
+Do not include Markdown, code fences, or additional text.
+"""
+
+    fallback_milestones = []
+
+    tasks = activity.get("tasks") or []
+
+    for task in tasks:
+        if isinstance(task, dict) and task.get("title"):
+            fallback_milestones.append({
+                "title": str(task["title"]).strip(),
+                "reason": "Complete this learning task and practice the skill.",
+            })
+
+    if activity.get("portfolio_project"):
+        fallback_milestones.append({
+            "title": "Complete the portfolio project",
+            "reason": str(activity["portfolio_project"]),
+        })
+
+    if not fallback_milestones:
+        fallback_milestones = [
+            {
+                "title": "Review the learning fundamentals",
+                "reason": "Understand the core concepts related to this activity.",
+            },
+            {
+                "title": "Complete practical exercises",
+                "reason": "Apply the concepts through hands-on practice.",
+            },
+            {
+                "title": "Build and review a practical project",
+                "reason": "Demonstrate what you have learned through a working deliverable.",
+            },
+        ]
+
+    response = await _generate_ollama_response(
+        prompt=prompt,
+        system_prompt=(
+            "You are CareerVerse, an experienced learning and career coach. "
+            "Generate realistic, specific learning milestones. "
+            "Return valid JSON only."
+        ),
+        timeout=120.0,
+        max_tokens=700,
+        model=OLLAMA_FAST_MODEL,
+    )
+
+    if not response:
+        logger.warning(
+            "Milestone generation unavailable. Using fallback milestones."
+        )
+        return fallback_milestones[:6]
+
+    try:
+        cleaned_response = response.strip()
+
+        if cleaned_response.startswith("```"):
+            cleaned_response = cleaned_response.split("\n", 1)[1]
+            cleaned_response = cleaned_response.rsplit("```", 1)[0].strip()
+
+        parsed = json.loads(cleaned_response)
+        milestones = parsed.get("milestones", [])
+
+        if not isinstance(milestones, list):
+            raise ValueError("Milestones must be a list.")
+
+
+        def normalize_milestone_title(title: str) -> str:
+            title = title.lower().strip()
+            title = re.sub(r"[^\w\s]", "", title)
+            title = re.sub(r"\s+", " ", title)
+            return title
+
+        existing_normalized = {
+            normalize_milestone_title(title)
+            for title in existing_titles
+        }
+
+        validated = []
+
+        for milestone in milestones:
+            if not isinstance(milestone, dict):
+                continue
+
+            title = milestone.get("title")
+            reason = milestone.get("reason")
+
+            if not isinstance(title, str) or not title.strip():
+                continue
+
+            if not isinstance(reason, str) or not reason.strip():
+                continue
+
+            clean_title = title.strip()[:200]
+            normalized_title = normalize_milestone_title(clean_title)
+
+            if normalized_title in existing_normalized:
+                continue
+
+            if any(
+                    normalized_title in existing
+                    or existing in normalized_title
+                    for existing in existing_normalized
+                    if len(existing) >= 12 and len(normalized_title) >= 12
+            ):
+                continue
+
+            if any(
+                    normalize_milestone_title(item["title"]) == normalized_title
+                    for item in validated
+            ):
+                continue
+
+            validated.append({
+                "title": clean_title,
+                "reason": reason.strip()[:500],
+            })
+
+            if len(validated) == 6:
+                break
+
+        if not validated:
+            raise ValueError("No valid milestones were generated.")
+
+        return validated
+
+    except (ValueError, TypeError, json.JSONDecodeError):
+        logger.exception(
+            "Invalid milestone response from Ollama. Using fallback."
+        )
+        return fallback_milestones[:6]
 

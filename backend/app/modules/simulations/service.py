@@ -337,6 +337,7 @@ def build_response(session, feedback=None):
         "score": session.score,
         "title": step["title"],
         "message": step["message"],
+        "evidence": step.get("evidence", {}),
         "options": [
             {"id": option["id"], "label": option["label"]}
             for option in step["options"]

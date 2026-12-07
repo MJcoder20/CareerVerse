@@ -3,6 +3,30 @@ export interface SimulationOption {
   label: string;
 }
 
+export interface SimulationEvidence {
+  incident_report?: {
+    title: string;
+    status: string;
+    severity: string;
+    reported_at: string;
+    summary: string;
+    impact: string;
+  };
+  monitoring?: {
+    title: string;
+    metrics: {
+      label: string;
+      value: string;
+    }[];
+  };
+  team_messages?: {
+    sender: string;
+    role: string;
+    time: string;
+    message: string;
+  }[];
+}
+
 export interface SimulationResponse {
   session_id: number;
   career: string;
@@ -15,8 +39,10 @@ export interface SimulationResponse {
   score: number;
   title: string;
   message: string;
+  evidence?: SimulationEvidence;
   options: SimulationOption[];
   feedback?: string | null;
+  manager_dialogue?: string | null;
 
   level_up?: {
     previous_level: number;

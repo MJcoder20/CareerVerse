@@ -192,12 +192,106 @@ export default function Simulation() {
             />
           </div>
 
+          {simulation.status !== "completed" &&
+            simulation.manager_dialogue && (
+            <div className="simulation-manager-dialogue">
+              <div className="simulation-manager-avatar">
+                S
+              </div>
+
+              <div className="simulation-manager-content">
+                <span className="simulation-manager-label">
+                  SARAH · ENGINEERING MANAGER
+                </span>
+                <p>{simulation.manager_dialogue}</p>
+              </div>
+            </div>
+          )}
 
           <div className="simulation-step">
             <span>STAGE {simulation.current_step}</span>
             <h2>{simulation.title}</h2>
             <p>{simulation.message}</p>
           </div>
+
+          {simulation.evidence?.incident_report && (
+            <div className="simulation-evidence-card">
+              <div className="simulation-evidence-header">
+                <span>INCIDENT DOCUMENT</span>
+                <span>{simulation.evidence.incident_report.severity}</span>
+              </div>
+
+              <h3>{simulation.evidence.incident_report.title}</h3>
+
+              <div className="simulation-incident-details">
+                <div>
+                  <span>Status</span>
+                  <strong>{simulation.evidence.incident_report.status}</strong>
+                </div>
+
+                <div>
+                  <span>Reported</span>
+                  <strong>{simulation.evidence.incident_report.reported_at}</strong>
+                </div>
+              </div>
+
+              <p>{simulation.evidence.incident_report.summary}</p>
+
+              <div className="simulation-incident-impact">
+                <span>BUSINESS IMPACT</span>
+                <strong>{simulation.evidence.incident_report.impact}</strong>
+              </div>
+            </div>
+          )}
+
+          {simulation.evidence?.monitoring && (
+            <div className="simulation-evidence-card">
+              <div className="simulation-evidence-header">
+                <span>LIVE MONITORING</span>
+                <span className="simulation-monitoring-status">
+                  SYSTEM METRICS
+                </span>
+              </div>
+
+              <h3>{simulation.evidence.monitoring.title}</h3>
+
+              <div className="simulation-monitoring-grid">
+                {simulation.evidence.monitoring.metrics.map((metric) => (
+                  <div className="simulation-metric" key={metric.label}>
+                    <span>{metric.label}</span>
+                    <strong>{metric.value}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {simulation.evidence?.team_messages &&
+            simulation.evidence.team_messages.length > 0 && (
+              <div className="simulation-evidence-card">
+                <div className="simulation-evidence-header">
+                  <span>TEAM COMMUNICATION</span>
+                  <span>INCIDENT CHANNEL</span>
+                </div>
+
+                <div className="simulation-team-messages">
+                  {simulation.evidence.team_messages.map((message, index) => (
+                    <div className="simulation-team-message" key={`${message.sender}-${index}`}>
+                      <div className="simulation-team-message-heading">
+                        <div>
+                          <strong>{message.sender}</strong>
+                          <span>{message.role}</span>
+                        </div>
+
+                        <time>{message.time}</time>
+                      </div>
+
+                      <p>{message.message}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
           {simulation.feedback && (
             <div className="simulation-feedback">

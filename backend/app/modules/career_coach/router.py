@@ -20,8 +20,12 @@ from app.schemas.learning_activity import (
     LearningActivityUpdate,
     LearningActivityResponse,
 )
-from app.services.ai_service import generate_career_coaching
+from app.services.ai_service import (
+    generate_career_coaching,
+    generate_learning_milestones,
+)
 from app.modules.simulations.scenario_catalog import SCENARIOS
+from app.modules.simulations.assessment_service import ASSESSMENT_PROFILES
 
 
 def resolve_career_slug(career_role: str) -> str | None:
@@ -64,12 +68,18 @@ def get_coaching_cache_key(user_id: int, context: dict) -> str:
 @limiter.limit("5/minute")
 async def get_career_coaching(
     request: Request,
+    goal_id: int | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    goal = db.query(CareerGoal).filter(
+    goal_query = db.query(CareerGoal).filter(
         CareerGoal.user_id == current_user.id
-    ).first()
+    )
+
+    if goal_id is not None:
+        goal_query = goal_query.filter(CareerGoal.id == goal_id)
+
+    goal = goal_query.first()
 
     if not goal:
         raise HTTPException(
@@ -112,7 +122,14 @@ async def get_career_coaching(
         SimulationSession.career_slug == career_slug,
     ).count()
 
-    current_xp = current_user.total_xp or 0
+    awarded_simulations = db.query(SimulationSession).filter(
+        SimulationSession.user_id == current_user.id,
+        SimulationSession.status == "completed",
+        SimulationSession.career_slug == career_slug,
+        SimulationSession.xp_awarded.is_(True),
+    ).count()
+
+    current_xp = awarded_simulations * 100
 
     assessments = []
     assessment_source_careers = []
@@ -383,6 +400,182 @@ async def get_career_coaching(
         "coaching": coaching,
     }
 
+@router.get("/activities/suggestions")
+def get_learning_activity_suggestions(
+    goal_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # 1. Verify that the career goal belongs to the current user.
+    goal = (
+        db.query(CareerGoal)
+        .filter(
+            CareerGoal.id == goal_id,
+            CareerGoal.user_id == current_user.id,
+        )
+        .first()
+    )
+
+    if not goal:
+        raise HTTPException(
+            status_code=404,
+            detail="Career goal not found.",
+        )
+
+    # 2. Resolve the career profile.
+    career_slug = resolve_career_slug(goal.career_role)
+    profile = ASSESSMENT_PROFILES.get(career_slug)
+
+    if not profile:
+        raise HTTPException(
+            status_code=400,
+            detail="No learning activity profile is configured for this career.",
+        )
+
+    # 3. Find the latest completed assessment for this career.
+    latest_assessment = (
+        db.query(Assessment)
+        .join(
+            SimulationSession,
+            Assessment.session_id == SimulationSession.id,
+        )
+        .filter(
+            SimulationSession.user_id == current_user.id,
+            SimulationSession.career_slug == career_slug,
+            SimulationSession.status == "completed",
+        )
+        .order_by(Assessment.created_at.desc())
+        .first()
+    )
+
+    # 4. Find activities already added to this career goal.
+    existing_activities = (
+        db.query(LearningActivity)
+        .filter(
+            LearningActivity.user_id == current_user.id,
+            LearningActivity.career_goal_id == goal.id,
+        )
+        .all()
+    )
+
+    existing_skills = {
+        activity.skill.strip().lower()
+        for activity in existing_activities
+        if activity.skill
+    }
+
+    existing_titles = {
+        activity.title.strip().lower()
+        for activity in existing_activities
+    }
+
+    suggestions = []
+
+    # 5. Build suggestions using the latest assessment, if available.
+    if latest_assessment:
+        skill_scores = latest_assessment.skill_scores or {}
+        recommendations = latest_assessment.recommendations or []
+
+        recommendation_map = {
+            item.get("skill"): item
+            for item in recommendations
+            if item.get("skill")
+        }
+
+        ordered_skills = sorted(
+            skill_scores.items(),
+            key=lambda item: item[1].get("percentage", 0),
+        )
+
+        for skill, score_data in ordered_skills:
+            config = profile["skills"].get(skill)
+
+            if not config:
+                continue
+
+            label = config["label"]
+            recommendation = recommendation_map.get(skill)
+
+            if not recommendation:
+                continue
+
+            percentage = score_data.get("percentage", 0)
+
+            if percentage < 65:
+                priority = "high"
+            elif percentage < 85:
+                priority = "medium"
+            else:
+                priority = "advanced"
+
+            title = recommendation.get(
+                "title",
+                f"Improve {label}",
+            )
+
+            if (
+                skill.lower() in existing_skills
+                or label.lower() in existing_skills
+                or title.strip().lower() in existing_titles
+            ):
+                continue
+
+            suggestions.append({
+                "skill": skill,
+                "skill_label": label,
+                "title": title,
+                "level": recommendation.get("level", "beginner"),
+                "priority": priority,
+                "percentage": percentage,
+                "action": recommendation.get("action", ""),
+                "learning_tasks": recommendation.get(
+                    "learning_tasks", []
+                ),
+                "portfolio_project": recommendation.get(
+                    "portfolio_project", ""
+                ),
+                "completion_goal": recommendation.get(
+                    "completion_goal", ""
+                ),
+            })
+
+    # 6. If there is no assessment, provide career-specific starter activities.
+    else:
+        for skill, config in profile["skills"].items():
+            label = config["label"]
+            roadmap = config["roadmap"]
+
+            if (
+                skill.lower() in existing_skills
+                or label.lower() in existing_skills
+            ):
+                continue
+
+            title = f"Build your {label} skills"
+
+            if title.lower() in existing_titles:
+                continue
+
+            suggestions.append({
+                "skill": skill,
+                "skill_label": label,
+                "title": title,
+                "level": "beginner",
+                "priority": "high",
+                "percentage": None,
+                "action": config["recommendations"]["beginner"],
+                "learning_tasks": roadmap["tasks"],
+                "portfolio_project": roadmap["project"],
+                "completion_goal": roadmap["goal"],
+            })
+
+    return {
+        "career_goal_id": goal.id,
+        "career_role": goal.career_role,
+        "has_assessment": latest_assessment is not None,
+        "suggestions": suggestions,
+    }
+
 
 @router.post(
     "/activities",
@@ -394,15 +587,21 @@ def create_learning_activity(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    goal = db.query(CareerGoal).filter(
-        CareerGoal.user_id == current_user.id
-    ).first()
+    goal = (
+        db.query(CareerGoal)
+        .filter(
+            CareerGoal.id == activity_data.career_goal_id,
+            CareerGoal.user_id == current_user.id,
+        )
+        .first()
+    )
 
     if not goal:
         raise HTTPException(
             status_code=404,
-            detail="Please create a career goal first.",
+            detail="Career goal not found.",
         )
+
 
     activity = LearningActivity(
         user_id=current_user.id,
@@ -410,14 +609,25 @@ def create_learning_activity(
         title=activity_data.title,
         description=activity_data.description,
         skill=activity_data.skill,
+        tasks=[
+            task.model_dump()
+            for task in activity_data.tasks
+        ],
+        target_date=activity_data.target_date,
+        milestones=[
+            milestone.model_dump(mode="json")
+            for milestone in activity_data.milestones
+        ],
         status="pending",
     )
+
 
     db.add(activity)
     db.commit()
     db.refresh(activity)
 
     return activity
+
 
 @router.get(
     "/activities",
@@ -479,6 +689,54 @@ def get_learning_activity_progress(
         "completion_percentage": completion_percentage,
     }
 
+@router.post("/activities/{activity_id}/milestone-suggestions")
+async def suggest_learning_activity_milestones(
+    activity_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    activity = db.query(LearningActivity).filter(
+        LearningActivity.id == activity_id,
+        LearningActivity.user_id == current_user.id,
+    ).first()
+
+    if not activity:
+        raise HTTPException(
+            status_code=404,
+            detail="Learning activity not found.",
+        )
+
+    goal = None
+
+    if activity.career_goal_id:
+        goal = db.query(CareerGoal).filter(
+            CareerGoal.id == activity.career_goal_id,
+            CareerGoal.user_id == current_user.id,
+        ).first()
+
+    activity_context = {
+        "career_role": goal.career_role if goal else None,
+        "title": activity.title,
+        "description": activity.description,
+        "skill": activity.skill,
+        "tasks": activity.tasks or [],
+        "target_date": (
+            activity.target_date.isoformat()
+            if activity.target_date
+            else None
+        ),
+        "existing_milestones": activity.milestones or [],
+    }
+
+    suggestions = await generate_learning_milestones(
+        activity_context
+    )
+
+    return {
+        "activity_id": activity.id,
+        "suggestions": suggestions,
+    }
+
 @router.patch(
     "/activities/{activity_id}",
     response_model=LearningActivityResponse,
@@ -505,6 +763,36 @@ def update_learning_activity(
         )
 
     update_data = activity_data.model_dump(exclude_unset=True)
+
+    # Convert milestone dates to JSON-safe ISO strings.
+    if "milestones" in update_data:
+        if update_data["milestones"] is None:
+            update_data.pop("milestones")
+        else:
+            update_data["milestones"] = [
+                milestone.model_dump(mode="json")
+                for milestone in activity_data.milestones
+            ]
+
+    # Update task-based status automatically unless explicitly provided.
+    if (
+        "tasks" in update_data
+        and update_data["tasks"] is not None
+        and "status" not in update_data
+    ):
+        tasks = update_data["tasks"]
+
+        if tasks:
+            completed_count = sum(
+                1 for task in tasks if task["completed"]
+            )
+
+            if completed_count == len(tasks):
+                update_data["status"] = "completed"
+            elif completed_count > 0:
+                update_data["status"] = "in_progress"
+            else:
+                update_data["status"] = "pending"
 
     for field, value in update_data.items():
         setattr(activity, field, value)

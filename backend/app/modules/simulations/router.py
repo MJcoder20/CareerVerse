@@ -27,6 +27,8 @@ from app.modules.simulations.service import (
     submit_decision,
     build_response,
 )
+from app.models.simulation_event import SimulationEvent
+
 
 router = APIRouter()
 
@@ -428,9 +430,32 @@ async def make_decision(
         )
 
     # Backend remains responsible for decisions and scoring.
+
     result = submit_decision(db, session, data.option_id)
 
-    # AI generates dialogue only after the decision is validated.
+    # Build the incident history from previously recorded decisions.
+    incident_history = []
+
+    events = (
+        db.query(SimulationEvent)
+        .filter(
+            SimulationEvent.session_id == session.id,
+            SimulationEvent.event_type == "decision_submitted",
+        )
+        .order_by(SimulationEvent.id.asc())
+        .all()
+    )
+
+    for event in events[:-1]:
+        payload = event.payload or {}
+
+        incident_history.append(
+            f"Step {payload.get('step')}: "
+            f"Decision: {payload.get('option_id')}. "
+            f"Outcome: {payload.get('feedback', '')}"
+        )
+
+    # AI generates contextual dialogue after the decision is validated.
     result["manager_dialogue"] = await generate_manager_dialogue(
         career=result["career"],
         scenario=result["scenario"],
@@ -438,6 +463,7 @@ async def make_decision(
         decision_feedback=result.get("feedback") or "",
         next_situation=result["message"],
         employee_name=current_user.full_name,
+        incident_history=incident_history,
     )
 
     return result

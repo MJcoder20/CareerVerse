@@ -14,6 +14,39 @@ SCENARIOS = {
                     "have increased to 2.8 seconds. Investigate the cause. "
                     "Do not make production changes until we understand what is happening."
                 ),
+                "evidence": {
+                    "incident_report": {
+                        "title": "Production Incident Report",
+                        "status": "Investigating",
+                        "severity": "SEV-2",
+                        "reported_at": "10:15 AM",
+                        "summary": "Users are experiencing intermittent login failures.",
+                        "impact": "38% of login attempts are failing.",
+                    },
+                    "monitoring": {
+                        "title": "Authentication Service Metrics",
+                        "metrics": [
+                            {"label": "Login failure rate", "value": "38%"},
+                            {"label": "Average response time", "value": "2.8 seconds"},
+                            {"label": "Service status", "value": "Degraded"},
+                            {"label": "Database CPU", "value": "Not yet investigated"},
+                        ],
+                    },
+                    "team_messages": [
+                        {
+                            "sender": "Sarah Chen",
+                            "role": "Engineering Manager",
+                            "time": "10:16 AM",
+                            "message": "Please investigate before making production changes. Keep the team updated.",
+                        },
+                        {
+                            "sender": "Alex Morgan",
+                            "role": "Backend Engineer",
+                            "time": "10:17 AM",
+                            "message": "I'm seeing reports of intermittent login failures. I haven't identified the cause yet.",
+                        },
+                    ],
+                },
                 "options": [
                     {
                         "id": "database",
@@ -61,6 +94,39 @@ SCENARIOS = {
                     "lead, but the root cause is not yet confirmed. Choose how "
                     "to investigate further."
                 ),
+                "evidence": {
+                    "incident_report": {
+                        "title": "Database Investigation Update",
+                        "status": "Under Investigation",
+                        "severity": "SEV-2",
+                        "reported_at": "10:22 AM",
+                        "summary": "Authentication requests are experiencing database connection timeouts.",
+                        "impact": "The database connection pool is exhausted.",
+                    },
+                    "monitoring": {
+                        "title": "Database Connection Metrics",
+                        "metrics": [
+                            {"label": "Active connections", "value": "95 / 100"},
+                            {"label": "Idle connections", "value": "5"},
+                            {"label": "Connection wait time", "value": "Elevated"},
+                            {"label": "Database status", "value": "Under investigation"},
+                        ],
+                    },
+                    "team_messages": [
+                        {
+                            "sender": "Alex Morgan",
+                            "role": "Backend Engineer",
+                            "time": "10:22 AM",
+                            "message": "The connection pool appears nearly exhausted. I'm checking which requests are holding connections.",
+                        },
+                        {
+                            "sender": "Sarah Chen",
+                            "role": "Engineering Manager",
+                            "time": "10:23 AM",
+                            "message": "Let's identify the source before restarting or changing production services.",
+                        },
+                    ],
+                },
                 "options": [
                     {
                         "id": "pool_metrics",
@@ -99,6 +165,39 @@ SCENARIOS = {
                     "that are not being released promptly. Sarah asks you to recommend "
                     "the next engineering action."
                 ),
+                "evidence": {
+                    "incident_report": {
+                        "title": "Database Log Analysis",
+                        "status": "Root Cause Investigation",
+                        "severity": "SEV-2",
+                        "reported_at": "10:28 AM",
+                        "summary": "Database logs show repeated connection acquisition timeouts.",
+                        "impact": "Authentication requests are queuing while waiting for database connections.",
+                    },
+                    "monitoring": {
+                        "title": "Database Query Diagnostics",
+                        "metrics": [
+                            {"label": "Connection timeouts", "value": "Repeated"},
+                            {"label": "Slow queries", "value": "Under review"},
+                            {"label": "Connection pool", "value": "Exhausted"},
+                            {"label": "Recent deployment", "value": "Not confirmed as cause"},
+                        ],
+                    },
+                    "team_messages": [
+                        {
+                            "sender": "Alex Morgan",
+                            "role": "Backend Engineer",
+                            "time": "10:28 AM",
+                            "message": "The logs confirm connection acquisition timeouts. We need to identify what is keeping connections occupied.",
+                        },
+                        {
+                            "sender": "Sarah Chen",
+                            "role": "Engineering Manager",
+                            "time": "10:29 AM",
+                            "message": "Good progress. Confirm the underlying cause before proposing a fix.",
+                        },
+                    ],
+                },
                 "options": [
                     {
                         "id": "inspect_connection_cleanup",
@@ -137,6 +236,39 @@ SCENARIOS = {
                     "but database CPU is not saturated. Sarah asks what you should "
                     "investigate before changing capacity."
                 ),
+                "evidence": {
+                    "incident_report": {
+                        "title": "Connection Pool Diagnostic Report",
+                        "status": "Investigation",
+                        "severity": "SEV-2",
+                        "reported_at": "10:35 AM",
+                        "summary": "The application connection pool is exhausted despite relatively low database CPU usage.",
+                        "impact": "Authentication requests are waiting for available database connections.",
+                    },
+                    "monitoring": {
+                        "title": "Connection Pool Diagnostics",
+                        "metrics": [
+                            {"label": "Active connections", "value": "95 / 100"},
+                            {"label": "Idle connections", "value": "5"},
+                            {"label": "Database CPU", "value": "Low"},
+                            {"label": "Connection wait time", "value": "Elevated"},
+                        ],
+                    },
+                    "team_messages": [
+                        {
+                            "sender": "Alex Morgan",
+                            "role": "Backend Engineer",
+                            "time": "10:35 AM",
+                            "message": "We need to identify whether requests are holding connections longer than expected.",
+                        },
+                        {
+                            "sender": "Sarah Chen",
+                            "role": "Engineering Manager",
+                            "time": "10:36 AM",
+                            "message": "Trace the connections before changing pool capacity. We need evidence of the underlying cause.",
+                        },
+                    ],
+                },
                 "options": [
                     {
                         "id": "trace_connection_leak",
@@ -175,6 +307,39 @@ SCENARIOS = {
                     "active transactions were interrupted and the original cause "
                     "remains unknown. Sarah asks how you should proceed."
                 ),
+                "evidence": {
+                    "incident_report": {
+                        "title": "Service Recovery Report",
+                        "status": "Recovery Verification",
+                        "severity": "SEV-2",
+                        "reported_at": "10:45 AM",
+                        "summary": "The team is verifying database connection recovery and authentication service stability.",
+                        "impact": "Login availability and response times must return to acceptable levels.",
+                    },
+                    "monitoring": {
+                        "title": "Post-Recovery Health Check",
+                        "metrics": [
+                            {"label": "Connection pool", "value": "Recovering"},
+                            {"label": "Login failure rate", "value": "Monitoring"},
+                            {"label": "Response time", "value": "Monitoring"},
+                            {"label": "Service status", "value": "Verification pending"},
+                        ],
+                    },
+                    "team_messages": [
+                        {
+                            "sender": "Alex Morgan",
+                            "role": "Backend Engineer",
+                            "time": "10:45 AM",
+                            "message": "The recovery action has been applied. I'm monitoring connection usage and authentication requests.",
+                        },
+                        {
+                            "sender": "Sarah Chen",
+                            "role": "Engineering Manager",
+                            "time": "10:46 AM",
+                            "message": "Please confirm service health, document the outcome, and share any follow-up actions.",
+                        },
+                    ],
+                },
                 "options": [
                     {
                         "id": "verify_and_investigate",

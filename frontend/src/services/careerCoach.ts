@@ -1,3 +1,4 @@
+
 import { api } from "./api";
 
 export interface CareerCoachResponse {
@@ -8,12 +9,36 @@ export interface CareerCoachResponse {
   coaching: string;
 }
 
+export interface LearningTask {
+  title: string;
+  completed: boolean;
+}
+
+export interface LearningMilestone {
+  title: string;
+  due_date: string | null;
+  completed: boolean;
+}
+
+export interface LearningMilestoneSuggestion {
+  title: string;
+  reason: string;
+}
+
+export interface LearningMilestoneSuggestionsResponse {
+  activity_id: number;
+  suggestions: LearningMilestoneSuggestion[];
+}
+
 export interface LearningActivity {
   id: number;
   career_goal_id: number | null;
   title: string;
   description: string;
   skill: string | null;
+  tasks: LearningTask[];
+  target_date: string | null;
+  milestones: LearningMilestone[];
   status: "pending" | "in_progress" | "completed";
   evidence: string | null;
   created_at: string;
@@ -22,14 +47,41 @@ export interface LearningActivity {
 }
 
 export interface LearningActivityCreate {
+  career_goal_id: number;
   title: string;
   description: string;
   skill?: string | null;
+  tasks?: LearningTask[];
+  target_date?: string | null;
+  milestones?: LearningMilestone[];
+}
+
+export interface LearningActivitySuggestion {
+  skill: string;
+  skill_label: string;
+  title: string;
+  level: "beginner" | "intermediate" | "advanced";
+  priority: "high" | "medium" | "advanced";
+  percentage: number | null;
+  action: string;
+  learning_tasks: string[];
+  portfolio_project: string;
+  completion_goal: string;
+}
+
+export interface LearningActivitySuggestionsResponse {
+  career_goal_id: number;
+  career_role: string;
+  has_assessment: boolean;
+  suggestions: LearningActivitySuggestion[];
 }
 
 export interface LearningActivityUpdate {
   status?: "pending" | "in_progress" | "completed";
   evidence?: string | null;
+  tasks?: LearningTask[];
+  target_date?: string | null;
+  milestones?: LearningMilestone[];
 }
 
 export interface LearningActivityProgress {
@@ -41,9 +93,24 @@ export interface LearningActivityProgress {
 }
 
 export const careerCoachService = {
-  async getInsights(): Promise<CareerCoachResponse> {
+  async getInsights(goalId?: number): Promise<CareerCoachResponse> {
     const response = await api.get<CareerCoachResponse>(
-      "/career-coach/insights"
+      "/career-coach/insights",
+      {
+        params: goalId ? { goal_id: goalId } : {},
+      }
+    );
+    return response.data;
+  },
+
+  async getSuggestions(
+    goalId: number
+  ): Promise<LearningActivitySuggestionsResponse> {
+    const response = await api.get<LearningActivitySuggestionsResponse>(
+      "/career-coach/activities/suggestions",
+      {
+        params: { goal_id: goalId },
+      }
     );
 
     return response.data;
@@ -53,10 +120,9 @@ export const careerCoachService = {
     const response = await api.get<LearningActivity[]>(
       "/career-coach/activities"
     );
-
     return response.data;
   },
-  
+
   async createActivity(
     data: LearningActivityCreate
   ): Promise<LearningActivity> {
@@ -64,7 +130,6 @@ export const careerCoachService = {
       "/career-coach/activities",
       data
     );
-
     return response.data;
   },
 
@@ -76,6 +141,16 @@ export const careerCoachService = {
       `/career-coach/activities/${id}`,
       data
     );
+    return response.data;
+  },
+
+  async generateMilestoneSuggestions(
+    id: number
+  ): Promise<LearningMilestoneSuggestionsResponse> {
+    const response =
+      await api.post<LearningMilestoneSuggestionsResponse>(
+        `/career-coach/activities/${id}/milestone-suggestions`
+      );
 
     return response.data;
   },
@@ -88,7 +163,6 @@ export const careerCoachService = {
     const response = await api.get<LearningActivityProgress>(
       "/career-coach/activities/progress"
     );
-
     return response.data;
   },
 };

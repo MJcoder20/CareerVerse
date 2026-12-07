@@ -63,8 +63,8 @@ def get_career_goal(
         )
 
         current_xp = sum(
-            session.xp_awarded or 0
-            for session in career_sessions
+            100 for session in career_sessions
+            if session.status == "completed" and session.xp_awarded
         )
 
         assessments = (

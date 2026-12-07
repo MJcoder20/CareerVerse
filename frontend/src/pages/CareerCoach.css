@@ -783,3 +783,1292 @@
     font-size: 12px;
   }
 }
+
+
+/* Career Coach sidebar collapse controls */
+
+.cv-coach-page .cv-sidebar,
+.cv-coach-page .cv-main {
+  transition: transform 0.3s ease, margin-left 0.3s ease, width 0.3s ease;
+}
+
+.cv-coach-page .cv-coach-sidebar-close,
+.cv-coach-page .cv-coach-sidebar-reopen {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.cv-coach-page .cv-coach-sidebar-close:hover,
+.cv-coach-page .cv-coach-sidebar-reopen:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.cv-coach-page .cv-coach-sidebar-reopen {
+  display: none;
+}
+
+.cv-coach-page.coach-sidebar-collapsed .cv-sidebar {
+  transform: translateX(-100%);
+}
+
+.cv-coach-page.coach-sidebar-collapsed .cv-main {
+  margin-left: 0;
+  width: 100%;
+}
+
+.cv-coach-page.coach-sidebar-collapsed .cv-coach-sidebar-reopen {
+  display: grid;
+}
+
+@media (max-width: 900px) {
+  .cv-coach-page .cv-coach-sidebar-close,
+  .cv-coach-page .cv-coach-sidebar-reopen {
+    display: none;
+  }
+
+  .cv-coach-page .cv-sidebar {
+    transition: transform 0.3s ease;
+  }
+
+  .cv-coach-page .cv-main {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .cv-coach-page.coach-sidebar-collapsed .cv-sidebar:not(.cv-sidebar-open) {
+    transform: translateX(-100%);
+  }
+}
+
+
+/* =========================================
+   LEARNING ACTIVITY SUGGESTIONS
+========================================= */
+
+.cv-learning-suggestions {
+  margin: 28px 0;
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e9e8f5;
+  border-radius: 20px;
+  box-shadow: 0 5px 20px rgba(35, 30, 90, 0.04);
+}
+
+.cv-learning-suggestions .cv-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.cv-learning-suggestions .cv-panel-heading h3 {
+  margin: 7px 0;
+  color: #252344;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.cv-learning-suggestions .cv-panel-heading p {
+  margin: 0;
+  color: #85839b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.cv-learning-suggestions .cv-panel-heading > svg {
+  flex-shrink: 0;
+  color: #635bdb;
+  padding: 10px;
+  box-sizing: content-box;
+  background: #f0efff;
+  border-radius: 12px;
+}
+
+.cv-learning-suggestions > label {
+  display: block;
+  margin-bottom: 8px;
+  color: #514e70;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cv-learning-suggestions select {
+  width: 100%;
+  max-width: 420px;
+  padding: 12px 14px;
+  color: #343151;
+  background: #fafaff;
+  border: 1px solid #e3e1f2;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.cv-learning-suggestions select:focus {
+  border-color: #635bdb;
+  box-shadow: 0 0 0 3px rgba(99, 91, 219, 0.12);
+}
+
+.cv-suggestion-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.cv-learning-suggestions .cv-activity-card {
+  min-width: 0;
+  padding: 20px;
+  background: #fcfcff;
+  border: 1px solid #eae9f5;
+  border-radius: 16px;
+  box-shadow: none;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.cv-learning-suggestions .cv-activity-card:hover {
+  transform: translateY(-2px);
+  border-color: #d5d1ff;
+  box-shadow: 0 8px 22px rgba(65, 55, 150, 0.07);
+}
+
+.cv-learning-suggestions .cv-activity-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cv-learning-suggestions .cv-activity-card-header h4 {
+  margin: 6px 0 0;
+  color: #292645;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.cv-learning-suggestions .cv-activity-card-header > span {
+  flex-shrink: 0;
+  padding: 6px 9px;
+  color: #635bdb;
+  background: #f0efff;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.cv-learning-suggestions .cv-activity-card > p {
+  color: #77758e;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.cv-learning-suggestions .cv-activity-card > div:not(.cv-activity-card-header) {
+  color: #77758e;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.cv-learning-suggestions .cv-activity-card > button {
+  margin-top: 14px;
+  padding: 9px 13px;
+  border: 1px solid #e1defb;
+  border-radius: 9px;
+  color: #635bdb;
+  background: #f5f4ff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.cv-learning-suggestions .cv-activity-card > button:hover {
+  background: #ebe9ff;
+  border-color: #c9c4ff;
+}
+
+.cv-learning-suggestions .cv-activity-card > button:last-child {
+  width: 100%;
+  color: #ffffff;
+  background: #635bdb;
+  border-color: #635bdb;
+  padding: 11px 14px;
+  font-size: 13px;
+}
+
+.cv-learning-suggestions .cv-activity-card > button:last-child:hover {
+  background: #5149c4;
+  border-color: #5149c4;
+}
+
+.cv-learning-suggestions .cv-activity-card > button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cv-learning-suggestions .cv-activity-card h5 {
+  margin: 18px 0 7px;
+  color: #393653;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cv-learning-suggestions .cv-activity-card ul {
+  padding-left: 20px;
+  color: #77758e;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.cv-learning-suggestions .cv-activity-card li {
+  padding-left: 3px;
+  margin-bottom: 5px;
+}
+
+.cv-learning-suggestions > p {
+  margin-top: 18px;
+  padding: 16px;
+  color: #77758e;
+  background: #f8f7ff;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Responsive layout */
+@media (max-width: 768px) {
+  .cv-learning-suggestions {
+    padding: 18px;
+  }
+
+  .cv-suggestion-list {
+    grid-template-columns: 1fr;
+  }
+
+  .cv-learning-suggestions .cv-activity-card {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cv-learning-suggestions .cv-panel-heading h3 {
+    font-size: 17px;
+  }
+
+  .cv-learning-suggestions .cv-activity-card-header {
+    flex-direction: column;
+  }
+
+  .cv-learning-suggestions select {
+    max-width: 100%;
+  }
+}
+
+
+/* =========================================
+   LEARNING ACTIVITY CHECKLIST
+========================================= */
+
+.cv-activity-checklist {
+  margin: 22px 0;
+  padding: 20px;
+  background: #faf9ff;
+  border: 1px solid #eae8fa;
+  border-radius: 14px;
+}
+
+.cv-checklist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cv-checklist-header h4 {
+  margin: 0;
+  color: #302d50;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cv-checklist-header span {
+  color: #635bdb;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cv-checklist-progress {
+  width: 100%;
+  height: 8px;
+  margin-bottom: 18px;
+  overflow: hidden;
+  background: #e9e7f6;
+  border-radius: 20px;
+}
+
+.cv-checklist-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #635bdb, #9188f2);
+  border-radius: inherit;
+  transition: width 0.3s ease;
+}
+
+.cv-checklist-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cv-checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px;
+  color: #55526f;
+  background: #ffffff;
+  border: 1px solid #eeedf5;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.cv-checklist-item:hover {
+  background: #f5f3ff;
+  border-color: #dcd8ff;
+}
+
+.cv-checklist-item input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: #635bdb;
+  cursor: pointer;
+}
+
+.cv-checklist-item.completed {
+  color: #9693a8;
+  background: #f8f8fc;
+}
+
+.cv-checklist-item.completed span {
+  text-decoration: line-through;
+}
+
+@media (max-width: 480px) {
+  .cv-activity-checklist {
+    padding: 14px;
+  }
+
+  .cv-checklist-header {
+    align-items: flex-start;
+  }
+}
+
+
+
+/* Learning checklist: checkbox beside task text */
+
+.cv-activity-card .cv-checklist-items label.cv-checklist-item {
+  display: grid !important;
+  grid-template-columns: 16px minmax(0, 1fr) !important;
+  grid-template-rows: auto !important;
+  align-items: start !important;
+  justify-content: start !important;
+  column-gap: 12px !important;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+
+.cv-activity-card .cv-checklist-items label.cv-checklist-item input[type="checkbox"] {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  display: block !important;
+  position: static !important;
+  width: 16px !important;
+  height: 16px !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+}
+
+.cv-activity-card .cv-checklist-items label.cv-checklist-item span {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  display: block !important;
+  min-width: 0;
+  margin: 0 !important;
+  color: #55526f;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  overflow-wrap: anywhere;
+}
+
+.cv-activity-card .cv-checklist-items label.cv-checklist-item.completed span {
+  color: #9693a8;
+  text-decoration: line-through;
+}
+
+
+/* =========================================
+   LEARNING ACTIVITY DETAILS PAGE
+========================================= */
+
+.cv-activity-details-page {
+  min-height: 100vh;
+  padding: 40px 24px;
+  background: #f6f7fb;
+}
+
+.cv-activity-details-container {
+  width: 100%;
+  max-width: 1050px;
+  margin: 0 auto;
+}
+
+.cv-details-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 24px;
+  padding: 10px 15px;
+  color: #635bdb;
+  background: #fff;
+  border: 1px solid #e9e7f5;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cv-details-hero,
+.cv-details-progress-panel,
+.cv-details-panel {
+  margin-bottom: 22px;
+  padding: 28px;
+  background: #fff;
+  border: 1px solid #eeedf5;
+  border-radius: 18px;
+  box-shadow: 0 5px 20px rgba(39, 35, 80, 0.035);
+}
+
+.cv-details-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 12px 0 18px;
+}
+
+.cv-details-title-row h1 {
+  margin: 0 0 12px;
+  color: #302d50;
+  font-size: 29px;
+  font-weight: 750;
+}
+
+.cv-details-title-row p,
+.cv-details-panel > p {
+  color: #77748d;
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.cv-details-hero-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  color: #635bdb;
+  background: #f0efff;
+  border-radius: 16px;
+}
+
+.cv-details-skill,
+.cv-details-status {
+  display: inline-flex;
+  align-items: center;
+  margin: 5px 8px 0 0;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+
+.cv-details-skill {
+  color: #635bdb;
+  background: #f0efff;
+}
+
+.cv-details-status.pending {
+  color: #9a6a16;
+  background: #fff5df;
+}
+
+.cv-details-status.in_progress {
+  color: #4d60bd;
+  background: #edf0ff;
+}
+
+.cv-details-status.completed {
+  color: #23835b;
+  background: #e8f8f0;
+}
+
+.cv-details-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  color: #635bdb;
+}
+
+.cv-details-section-heading h2 {
+  margin: 6px 0 0;
+  color: #302d50;
+  font-size: 19px;
+}
+
+.cv-details-section-heading strong {
+  color: #635bdb;
+  font-size: 25px;
+}
+
+.cv-details-progress-track {
+  height: 11px;
+  overflow: hidden;
+  background: #eae8f6;
+  border-radius: 20px;
+}
+
+.cv-details-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #635bdb, #9188f2);
+  border-radius: inherit;
+  transition: width 0.3s ease;
+}
+
+.cv-details-progress-panel > p {
+  margin: 12px 0 0;
+  color: #89869d;
+  font-size: 12px;
+}
+
+.cv-details-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.cv-details-task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  color: #55526f;
+  background: #faf9ff;
+  border: 1px solid #eeedf7;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.cv-details-task input {
+  width: 16px;
+  height: 16px;
+  accent-color: #635bdb;
+}
+
+.cv-details-task > svg {
+  flex-shrink: 0;
+  color: #635bdb;
+}
+
+.cv-details-task.completed {
+  color: #9693a8;
+  background: #f8f8fc;
+}
+
+.cv-details-task.completed span {
+  text-decoration: line-through;
+}
+
+.cv-details-evidence-content {
+  margin: 16px 0;
+  padding: 16px;
+  color: #55526f;
+  background: #faf9ff;
+  border: 1px solid #eeedf7;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.cv-details-evidence-button {
+  padding: 11px 17px;
+  color: #fff;
+  background: #635bdb;
+  border: none;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.cv-details-evidence-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cv-details-updated {
+  color: #9693a8;
+  font-size: 12px;
+  text-align: right;
+}
+
+.cv-details-error,
+.cv-activity-details-error {
+  margin-bottom: 18px;
+  padding: 14px;
+  color: #b42318;
+  background: #fff0ef;
+  border-radius: 10px;
+}
+
+.cv-activity-details-loading,
+.cv-activity-details-error {
+  display: flex;
+  min-height: 70vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #635bdb;
+}
+
+.cv-details-spinner {
+  animation: cv-details-spin 1s linear infinite;
+}
+
+@keyframes cv-details-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .cv-activity-details-page {
+    padding: 22px 14px;
+  }
+
+  .cv-details-hero,
+  .cv-details-progress-panel,
+  .cv-details-panel {
+    padding: 19px;
+  }
+
+  .cv-details-title-row h1 {
+    font-size: 23px;
+  }
+
+  .cv-details-hero-icon {
+    width: 46px;
+    height: 46px;
+  }
+}
+
+
+/* =========================================
+   VIEW ACTIVITY DETAILS BUTTON
+========================================= */
+
+.cv-activity-card > .cv-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 12px 0 18px;
+  padding: 11px 17px;
+  color: #635bdb;
+  background: #f3f1ff;
+  border: 1px solid #dedaff;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cv-activity-card > .cv-secondary-button:hover {
+  color: #fff;
+  background: #635bdb;
+  border-color: #635bdb;
+  box-shadow: 0 4px 12px rgba(99, 91, 219, 0.2);
+  transform: translateY(-1px);
+}
+
+.cv-activity-card > .cv-secondary-button:active {
+  transform: translateY(0);
+}
+
+.cv-activity-card > .cv-secondary-button svg {
+  transition: transform 0.2s ease;
+}
+
+.cv-activity-card > .cv-secondary-button:hover svg {
+  transform: translateX(3px);
+}
+
+
+/* =========================================
+   ACTIVITY DEADLINES
+========================================= */
+
+.cv-deadline-panel,
+.cv-milestones-panel {
+  position: relative;
+}
+
+.cv-deadline-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.cv-deadline-controls input,
+.cv-milestone-add-form input {
+  min-width: 0;
+  padding: 12px 14px;
+  color: #292747;
+  background: #fafaff;
+  border: 1px solid #e5e3f4;
+  border-radius: 10px;
+  font: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cv-deadline-controls input:focus,
+.cv-milestone-add-form input:focus {
+  border-color: #635bdb;
+  box-shadow: 0 0 0 3px rgba(99, 91, 219, 0.1);
+}
+
+.cv-deadline-controls button,
+.cv-milestone-add-form button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  color: #fff;
+  background: #635bdb;
+  border: 1px solid #635bdb;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cv-deadline-controls button:hover,
+.cv-milestone-add-form button:hover {
+  background: #5148c5;
+  border-color: #5148c5;
+  transform: translateY(-1px);
+}
+
+.cv-deadline-controls button:disabled,
+.cv-milestone-add-form button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.cv-deadline-current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 15px;
+  color: #77748f;
+  font-size: 13px;
+}
+
+/* =========================================
+   LEARNING MILESTONES
+========================================= */
+
+.cv-milestone-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 22px;
+  color: #77748f;
+  font-size: 13px;
+}
+
+.cv-milestone-progress strong {
+  color: #635bdb;
+  font-size: 15px;
+}
+
+.cv-milestone-empty {
+  margin: 22px 0;
+  padding: 22px;
+  color: #77748f;
+  background: #fafaff;
+  border: 1px dashed #dedbf4;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.cv-milestone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.cv-milestone-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: #fafaff;
+  border: 1px solid #eeecf8;
+  border-radius: 12px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.cv-milestone-item:hover {
+  border-color: #d8d4fa;
+}
+
+.cv-milestone-item.completed {
+  background: #f7fbf8;
+  border-color: #dcefe1;
+}
+
+.cv-milestone-checkbox {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.cv-milestone-checkbox input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.cv-milestone-checkmark {
+  display: flex;
+  color: #c5c2d8;
+  transition: color 0.2s ease;
+}
+
+.cv-milestone-checkbox input:checked + .cv-milestone-checkmark {
+  color: #269b65;
+}
+
+.cv-milestone-checkbox input:focus-visible + .cv-milestone-checkmark {
+  outline: 3px solid rgba(99, 91, 219, 0.25);
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+
+.cv-milestone-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cv-milestone-info > strong {
+  color: #292747;
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.cv-milestone-item.completed .cv-milestone-info > strong {
+  color: #85839a;
+  text-decoration: line-through;
+}
+
+.cv-milestone-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: #85839a;
+  font-size: 12px;
+}
+
+.cv-milestone-meta > span:not(.cv-milestone-status) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cv-milestone-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  color: #635bdb;
+  background: #eeecff;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cv-milestone-status.completed {
+  color: #218653;
+  background: #e6f6ec;
+}
+
+.cv-milestone-status.overdue {
+  color: #c44747;
+  background: #fff0f0;
+}
+
+.cv-milestone-status.due-today {
+  color: #a66a12;
+  background: #fff5df;
+}
+
+.cv-milestone-status.upcoming {
+  color: #4778bd;
+  background: #edf4ff;
+}
+
+.cv-milestone-status.no-deadline {
+  color: #77748f;
+  background: #f0eff5;
+}
+
+.cv-milestone-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  color: #9995ad;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cv-milestone-delete:hover {
+  color: #d34d58;
+  background: #fff0f0;
+}
+
+.cv-milestone-delete:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   ADD MILESTONE FORM
+========================================= */
+
+.cv-milestone-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-top: 24px;
+  padding: 20px;
+  background: #f8f7ff;
+  border: 1px solid #e9e6fb;
+  border-radius: 13px;
+}
+
+.cv-milestone-add-form h3 {
+  margin: 0 0 4px;
+  color: #292747;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cv-milestone-add-form label {
+  margin-top: 3px;
+  color: #77748f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cv-milestone-add-form button {
+  align-self: flex-start;
+  margin-top: 7px;
+}
+
+/* =========================================
+   RESPONSIVE DEADLINES AND MILESTONES
+========================================= */
+
+@media (max-width: 600px) {
+  .cv-deadline-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .cv-deadline-controls input,
+  .cv-deadline-controls button {
+    width: 100%;
+  }
+
+  .cv-milestone-item {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .cv-milestone-add-form {
+    padding: 15px;
+  }
+
+  .cv-milestone-add-form button {
+    width: 100%;
+  }
+}
+
+/* =========================================
+   AI-GENERATED MILESTONE SUGGESTIONS
+========================================= */
+
+.cv-ai-milestone-section {
+  margin-top: 24px;
+  padding: 22px;
+  background: linear-gradient(135deg, #f8f7ff, #ffffff);
+  border: 1px solid #e7e3ff;
+  border-radius: 16px;
+}
+
+.cv-ai-milestone-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.cv-ai-milestone-heading h3 {
+  margin: 0 0 7px;
+  color: #302d50;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.cv-ai-milestone-heading p {
+  margin: 0;
+  color: #85839a;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.cv-ai-milestone-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  color: #fff;
+  background: #635bdb;
+  border: 1px solid #635bdb;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cv-ai-milestone-button:hover {
+  background: #5148c5;
+  border-color: #5148c5;
+  transform: translateY(-1px);
+}
+
+.cv-ai-milestone-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.cv-ai-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.cv-ai-suggestions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #514e70;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.cv-ai-suggestion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cv-ai-suggestion-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #eeecf8;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.cv-ai-suggestion-item:hover {
+  border-color: #cfcaff;
+  background: #fcfbff;
+}
+
+.cv-ai-suggestion-item:has(input:checked) {
+  border-color: #a9a1f5;
+  background: #f6f5ff;
+}
+
+.cv-ai-suggestion-check {
+  width: 17px;
+  height: 17px;
+  margin: 3px 0 0;
+  flex-shrink: 0;
+  accent-color: #635bdb;
+  cursor: pointer;
+}
+
+.cv-ai-suggestion-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cv-ai-suggestion-content strong {
+  color: #302d50;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.cv-ai-suggestion-content p {
+  margin: 0;
+  color: #85839a;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.cv-ai-suggestions-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.cv-ai-suggestions-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  color: #fff;
+  background: #635bdb;
+  border: 1px solid #635bdb;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cv-ai-suggestions-actions button:hover {
+  background: #5148c5;
+  border-color: #5148c5;
+}
+
+.cv-ai-suggestions-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .cv-ai-milestone-section {
+    padding: 16px;
+  }
+
+  .cv-ai-milestone-heading {
+    flex-direction: column;
+  }
+
+  .cv-ai-milestone-button,
+  .cv-ai-suggestions-actions button {
+    width: 100%;
+  }
+
+  .cv-ai-suggestions-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+/* Fix milestone checkbox visibility */
+.cv-milestone-checkbox input {
+  position: static;
+  opacity: 1;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #635bdb;
+  cursor: pointer;
+}
+
+.cv-milestone-checkbox input:disabled {
+  cursor: not-allowed;
+}

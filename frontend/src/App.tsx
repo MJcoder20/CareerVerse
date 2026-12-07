@@ -13,6 +13,7 @@ import Simulation from "./pages/Simulation";
 import SimulationHistory from "./pages/SimulationHistory";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import LearningActivityDetails from "./pages/LearningActivityDetails";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
@@ -36,6 +37,10 @@ function App() {
           <Route path="/achievements" element={<Achievements />} />
           <Route path="/goals" element={<CareerGoals />} />
           <Route path="/career-coach" element={<CareerCoach />} />
+          <Route
+            path="/career-coach/activities/:activityId"
+            element={<LearningActivityDetails />}
+          />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

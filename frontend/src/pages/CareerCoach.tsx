@@ -16,7 +16,6 @@ import {
   Zap,
   Trophy,
   Target,
-  ArrowUpRight,
   ArrowRight,
   X, Menu,
 } from "lucide-react";
@@ -26,16 +25,32 @@ import {
   type CareerCoachResponse,
   type LearningActivity,
   type LearningActivityProgress,
+  type LearningActivitySuggestion,
 } from "../services/careerCoach";
 import ReactMarkdown from "react-markdown";
 
 function CareerCoach() {
-  const [data, setData] = useState<CareerCoachResponse | null>(null);
+  const [reports, setReports] = useState<
+    { goalId: number; data: CareerCoachResponse }[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [activities, setActivities] = useState<LearningActivity[]>([]);
   const [careerGoals, setCareerGoals] = useState<CareerGoal[]>([]);
+  const [selectedGoalId, setSelectedGoalId] = useState<number | null>(null);
+
+  const [suggestions, setSuggestions] = useState<
+    LearningActivitySuggestion[]
+  >([]);
+
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+
+  const [expandedSuggestion, setExpandedSuggestion] = useState<string | null>(
+    null
+  );
+
+  const [addingSuggestion, setAddingSuggestion] = useState<string | null>(null);
   const [activityFilter, setActivityFilter] = useState<
     "all" | "assigned" | "unassigned"
   >("all");
@@ -53,6 +68,7 @@ function CareerCoach() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const initials =
     user?.full_name
@@ -97,8 +113,23 @@ function CareerCoach() {
       setLoading(true);
       setError("");
 
-      const result = await careerCoachService.getInsights();
-      setData(result);
+      const goals = await getCareerGoals();
+      setCareerGoals(goals);
+
+      if (goals.length === 0) {
+        setReports([]);
+        setError("Create a career goal first to receive personalized coaching.");
+        return;
+      }
+
+      const results = await Promise.all(
+        goals.map(async (goal) => ({
+          goalId: goal.id,
+          data: await careerCoachService.getInsights(goal.id),
+        }))
+      );
+
+      setReports(results);
     } catch (err: any) {
       setError(
         err.response?.data?.detail ||
@@ -123,6 +154,18 @@ function CareerCoach() {
       setActivities(activityResult);
       setActivityProgress(progressResult);
       setCareerGoals(goalsResult);
+
+      const activeGoal =
+        goalsResult.find((goal) => goal.id === selectedGoalId) ??
+        goalsResult[0];
+
+      if (activeGoal) {
+        setSelectedGoalId(activeGoal.id);
+        await fetchSuggestions(activeGoal.id);
+      } else {
+        setSelectedGoalId(null);
+        setSuggestions([]);
+      }
     } catch (err: any) {
       setActivityError(
         err.response?.data?.detail ||
@@ -134,6 +177,10 @@ function CareerCoach() {
   };
 
   const handleCreateActivity = async (e: React.FormEvent) => {
+    if (selectedGoalId === null) {
+      setActivityError("Select a career goal for this learning activity.");
+      return;
+    }
     e.preventDefault();
 
     if (!newActivityTitle.trim() || !newActivityDescription.trim()) {
@@ -146,6 +193,7 @@ function CareerCoach() {
       setActivityError("");
 
       await careerCoachService.createActivity({
+        career_goal_id: selectedGoalId,
         title: newActivityTitle.trim(),
         description: newActivityDescription.trim(),
         skill: newActivitySkill.trim() || null,
@@ -180,6 +228,32 @@ function CareerCoach() {
       setActivityError(
         err.response?.data?.detail ||
           "Unable to update your learning activity."
+      );
+    }
+  };
+
+  const handleToggleTask = async (
+    activity: LearningActivity,
+    taskIndex: number
+  ) => {
+    const updatedTasks = activity.tasks.map((task, index) =>
+      index === taskIndex
+        ? { ...task, completed: !task.completed }
+        : task
+    );
+
+    try {
+      setActivityError("");
+
+      await careerCoachService.updateActivity(activity.id, {
+        tasks: updatedTasks,
+      });
+
+      await fetchActivities();
+    } catch (err: any) {
+      setActivityError(
+        err.response?.data?.detail ||
+          "Unable to update your learning task."
       );
     }
   };
@@ -221,13 +295,82 @@ function CareerCoach() {
     }
   };
 
+  const fetchSuggestions = async (goalId: number) => {
+    try {
+      setSuggestionsLoading(true);
+      setActivityError("");
+
+      const result = await careerCoachService.getSuggestions(goalId);
+      setSuggestions(result.suggestions);
+    } catch (err: any) {
+      setSuggestions([]);
+      setActivityError(
+        err.response?.data?.detail ||
+          "Unable to load suggested learning activities."
+      );
+    } finally {
+      setSuggestionsLoading(false);
+    }
+  };
+
+  const handleSelectCareerGoal = (goalId: number) => {
+    setSelectedGoalId(goalId);
+    setExpandedSuggestion(null);
+    fetchSuggestions(goalId);
+  };
+
+  const handleAddSuggestion = async (
+    suggestion: LearningActivitySuggestion
+  ) => {
+    if (selectedGoalId === null) return;
+
+    try {
+      setAddingSuggestion(suggestion.skill);
+      setActivityError("");
+
+      await careerCoachService.createActivity({
+        career_goal_id: selectedGoalId,
+        title: suggestion.title,
+        description: [
+          suggestion.action,
+          "",
+          "Learning tasks:",
+          ...suggestion.learning_tasks.map((task) => `- ${task}`),
+          "",
+          `Portfolio project: ${suggestion.portfolio_project}`,
+          "",
+          `Completion goal: ${suggestion.completion_goal}`,
+        ].join("\n"),
+        skill: suggestion.skill_label,
+        tasks: suggestion.learning_tasks.map((task) => ({
+          title: task,
+          completed: false,
+        })),
+      });
+
+      await fetchActivities();
+      await fetchSuggestions(selectedGoalId);
+    } catch (err: any) {
+      setActivityError(
+        err.response?.data?.detail ||
+          "Unable to add the suggested activity."
+      );
+    } finally {
+      setAddingSuggestion(null);
+    }
+  };
+
   useEffect(() => {
     fetchInsights();
     fetchActivities();
   }, []);
 
   return (
-    <div className="cv-dashboard cv-coach-page">
+    <div
+      className={`cv-dashboard cv-coach-page ${
+        sidebarCollapsed ? "coach-sidebar-collapsed" : ""
+      }`}
+    >
       {sidebarOpen && (
         <button
           className="cv-sidebar-overlay"
@@ -251,6 +394,14 @@ function CareerCoach() {
           >
             <X size={20} />
           </button>
+          <button
+            className="cv-coach-sidebar-close"
+            onClick={() => setSidebarCollapsed(true)}
+            aria-label="Close sidebar"
+            title="Close sidebar"
+          >
+            <X size={19} />
+          </button>
         </div>
 
         <div className="cv-sidebar-label">WORKSPACE</div>
@@ -270,7 +421,6 @@ function CareerCoach() {
           >
             <Compass size={19} />
             <span>Career discovery</span>
-            <ArrowUpRight size={15} className="cv-nav-arrow" />
           </button>
 
           <button
@@ -295,7 +445,6 @@ function CareerCoach() {
           >
             <Target size={19} />
             <span>Career Goals</span>
-            <ArrowUpRight size={15} className="cv-nav-arrow" />
           </button>
 
           <button
@@ -304,7 +453,6 @@ function CareerCoach() {
           >
             <Sparkles size={19} />
             <span>AI Career Coach</span>
-            <ArrowUpRight size={15} className="cv-nav-arrow" />
           </button>
         </nav>
 
@@ -346,11 +494,19 @@ function CareerCoach() {
           <div className="cv-page-heading">
             <div className="cv-coach-heading-main">
               <button
-                className="cv-mobile-menu"
+                className="cv-mobile-menu cv-coach-sidebar-toggle"
                 onClick={() => setSidebarOpen(true)}
                 aria-label="Open navigation"
               >
                 <Menu size={21} />
+              </button>
+              <button
+                className="cv-coach-sidebar-reopen"
+                onClick={() => setSidebarCollapsed(false)}
+                aria-label="Open sidebar"
+                title="Open sidebar"
+              >
+                <Menu size={19} />
               </button>
 
               <div>
@@ -401,64 +557,194 @@ function CareerCoach() {
             </div>
           )}
 
-          {!loading && data && (
-            <>
-              <div className="cv-panel cv-career-target">
-                <div className="cv-panel-heading">
-                  <div>
-                    <span className="cv-section-kicker">
-                      YOUR CAREER TARGET
-                    </span>
-                    <h2>{data.career_role}</h2>
-                    <p>
-                      Your personalized development journey starts here.
-                    </p>
+          {!loading && reports.length > 0 && (
+            <div className="cv-coach-reports">
+              {reports.map(({ goalId, data }) => (
+                <div key={goalId}>
+                  <div className="cv-panel cv-career-target">
+                    <div className="cv-panel-heading">
+                      <div>
+                        <span className="cv-section-kicker">
+                          YOUR CAREER TARGET
+                        </span>
+                        <h2>{data.career_role}</h2>
+                        <p>Your personalized development journey starts here.</p>
+                      </div>
+
+                      <div className="cv-career-icon">
+                        <Sparkles size={26} />
+                      </div>
+                    </div>
+
+                    <div className="cv-stats-grid">
+                      <div>
+                        <h3>{data.assessment_count}</h3>
+                        <p>Assessments</p>
+                      </div>
+
+                      <div>
+                        <h3>{data.completed_simulations}</h3>
+                        <p>Completed simulations</p>
+                      </div>
+
+                      <div>
+                        <h3>{data.current_xp}</h3>
+                        <p>Current XP</p>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="cv-career-icon">
-                    <Sparkles size={26} />
+                  <div className="cv-panel">
+                    <div className="cv-panel-heading cv-activity-card-header">
+                      <div>
+                        <span className="cv-section-kicker">
+                          PERSONALIZED GUIDANCE
+                        </span>
+                        <h2>{data.career_role} — AI Coaching Report</h2>
+                      </div>
+                      <Sparkles size={22} />
+                    </div>
+
+                    <div className="cv-coaching-content">
+                      <ReactMarkdown>
+                        {data.coaching
+                          .replace(/\\#/g, "#")
+                          .replace(/\\\*/g, "*")}
+                      </ReactMarkdown>
+                    </div>
                   </div>
                 </div>
-
-                <div className="cv-stats-grid">
-                  <div>
-                    <h3>{data.assessment_count}</h3>
-                    <p>Assessments</p>
-                  </div>
-
-                  <div>
-                    <h3>{data.completed_simulations}</h3>
-                    <p>Completed simulations</p>
-                  </div>
-
-                  <div>
-                    <h3>{data.current_xp}</h3>
-                    <p>Current XP</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="cv-panel">
-                <div className="cv-panel-heading cv-activity-card-header">
-                  <div>
-                    <span className="cv-section-kicker">
-                      PERSONALIZED GUIDANCE
-                    </span>
-                    <h2>Your AI career coaching report</h2>
-                  </div>
-                  <Sparkles size={22} />
-                </div>
-
-                <div className="cv-coaching-content">
-                  <ReactMarkdown>
-                    {data.coaching
-                      .replace(/\\#/g, "#")
-                      .replace(/\\\*/g, "*")}
-                  </ReactMarkdown>
-                </div>
-              </div>
-            </>
+              ))}
+            </div>
           )}
+          <div className="cv-learning-suggestions">
+            <div className="cv-panel-heading">
+              <div>
+                <span className="cv-section-kicker">
+                  RECOMMENDED FOR YOUR GOAL
+                </span>
+                <h3>Suggested learning activities</h3>
+                <p>
+                  Choose activities based on your assessment and career path.
+                </p>
+              </div>
+              <Sparkles size={21} />
+            </div>
+
+            {careerGoals.length > 0 ? (
+              <>
+                <label htmlFor="learning-goal-select">
+                  Career goal
+                </label>
+
+                <select
+                  id="learning-goal-select"
+                  value={selectedGoalId ?? ""}
+                  onChange={(e) =>
+                    handleSelectCareerGoal(Number(e.target.value))
+                  }
+                >
+                  {careerGoals.map((goal) => (
+                    <option key={goal.id} value={goal.id}>
+                      {goal.career_role}
+                    </option>
+                  ))}
+                </select>
+
+                {suggestionsLoading ? (
+                  <p>Finding recommendations...</p>
+                ) : suggestions.length === 0 ? (
+                  <p>
+                    You've added all suggested activities for this career goal.
+                  </p>
+                ) : (
+                  <div className="cv-suggestion-list">
+                    {suggestions.map((suggestion) => (
+                      <div
+                        className="cv-panel cv-activity-card"
+                        key={suggestion.skill}
+                      >
+                        <div className="cv-activity-card-header">
+                          <div>
+                            <span className="cv-section-kicker">
+                              {suggestion.skill_label}
+                            </span>
+                            <h4>{suggestion.title}</h4>
+                          </div>
+
+                          <span>
+                            {suggestion.priority === "high"
+                              ? "High priority"
+                              : suggestion.priority === "medium"
+                              ? "Medium priority"
+                              : "Advanced"}
+                          </span>
+                        </div>
+
+                        <p>{suggestion.action}</p>
+
+                        <div>
+                          <span>
+                            Level: {suggestion.level}
+                          </span>
+
+                          {suggestion.percentage !== null && (
+                            <span>
+                              {" "}· Assessment: {suggestion.percentage}%
+                            </span>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedSuggestion(
+                              expandedSuggestion === suggestion.skill
+                                ? null
+                                : suggestion.skill
+                            )
+                          }
+                        >
+                          {expandedSuggestion === suggestion.skill
+                            ? "Hide details"
+                            : "View learning plan"}
+                        </button>
+
+                        {expandedSuggestion === suggestion.skill && (
+                          <div>
+                            <h5>Learning tasks</h5>
+                            <ul>
+                              {suggestion.learning_tasks.map((task, index) => (
+                                <li key={index}>{task}</li>
+                              ))}
+                            </ul>
+
+                            <h5>Portfolio project</h5>
+                            <p>{suggestion.portfolio_project}</p>
+
+                            <h5>Completion goal</h5>
+                            <p>{suggestion.completion_goal}</p>
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={addingSuggestion === suggestion.skill}
+                          onClick={() => handleAddSuggestion(suggestion)}
+                        >
+                          {addingSuggestion === suggestion.skill
+                            ? "Adding..."
+                            : "Add to my learning plan"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <p>Create a career goal to receive recommendations.</p>
+            )}
+          </div>
           <div className="cv-panel">
             <div className="cv-panel-heading cv-activity-card-header">
               <div>
@@ -637,9 +923,65 @@ function CareerCoach() {
                         </button>
                       </div>
 
+                      <button
+                        type="button"
+                        className="cv-secondary-button"
+                        onClick={() =>
+                          navigate(`/career-coach/activities/${activity.id}`)
+                        }
+                      >
+                        View activity details
+                        <ArrowRight size={15} />
+                      </button>
+
                       <p className="cv-activity-description">
                         {activity.description}
                       </p>
+
+                      {activity.tasks && activity.tasks.length > 0 && (
+                        <div className="cv-activity-checklist">
+                          <div className="cv-checklist-header">
+                            <h4>Learning tasks</h4>
+
+                            <span>
+                              {activity.tasks.filter((task) => task.completed).length}
+                              /{activity.tasks.length} completed
+                            </span>
+                          </div>
+
+                          <div className="cv-checklist-progress">
+                            <div
+                              className="cv-checklist-progress-fill"
+                              style={{
+                                width: `${
+                                  (activity.tasks.filter((task) => task.completed).length /
+                                    activity.tasks.length) *
+                                  100
+                                }%`,
+                              }}
+                            />
+                          </div>
+
+                          <div className="cv-checklist-items">
+                            {activity.tasks.map((task, index) => (
+                              <label
+                                className={`cv-checklist-item ${
+                                  task.completed ? "completed" : ""
+                                }`}
+                                key={`${activity.id}-task-${index}`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={task.completed}
+                                  onChange={() => handleToggleTask(activity, index)}
+                                />
+
+                                <span>{task.title}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
                       <div className="cv-activity-status">
                         <label>Status</label>

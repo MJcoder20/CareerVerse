@@ -5,8 +5,10 @@ from sqlalchemy import (
     String,
     Text,
     DateTime,
+    Date,
     ForeignKey,
     func,
+    JSON,
 )
 
 from app.core.database import Base
@@ -35,6 +37,23 @@ class LearningActivity(Base):
     description = Column(Text, nullable=False)
 
     skill = Column(String(150), nullable=True)
+
+    tasks = Column(
+        JSON,
+        nullable=False,
+        default=list,
+    )
+
+    target_date = Column(
+        Date,
+        nullable=True,
+    )
+
+    milestones = Column(
+        JSON,
+        nullable=False,
+        default=list,
+    )
 
     status = Column(
         String(30),

@@ -372,7 +372,7 @@ export default function Dashboard() {
           >
             <Compass size={19} />
             <span>Career discovery</span>
-            <ArrowUpRight size={15} className="cv-nav-arrow" />
+            {/*<ArrowUpRight size={15} className="cv-nav-arrow" />*/}
           </button>
 
           <button
@@ -397,7 +397,7 @@ export default function Dashboard() {
           >
             <Target size={19} />
             <span>Career Goals</span>
-            <ArrowUpRight size={15} className="cv-nav-arrow" />
+            {/*<ArrowUpRight size={15} className="cv-nav-arrow" />*/}
           </button>
 
           <button
@@ -406,7 +406,7 @@ export default function Dashboard() {
           >
             <Sparkles size={19} />
             <span>AI Career Coach</span>
-            <ArrowUpRight size={15} className="cv-nav-arrow" />
+            {/*<ArrowUpRight size={15} className="cv-nav-arrow" />*/}
           </button>
         </nav>
 
