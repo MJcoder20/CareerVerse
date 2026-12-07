@@ -6984,3 +6984,62 @@ input {
     padding: 16px;
   }
 }
+
+.assessment-section-description {
+  color: #73758a;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin: -8px 0 20px;
+  max-width: 720px;
+}
+
+.assessment-decisions {
+  display: grid;
+  gap: 14px;
+}
+
+.assessment-decision {
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e8e8f0;
+  border-radius: 14px;
+}
+
+.assessment-decision-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.assessment-decision-heading span {
+  white-space: nowrap;
+  padding: 5px 10px;
+  background: #f0efff;
+  border-radius: 8px;
+}
+
+.assessment-decision-heading strong {
+  color: #292943;
+  font-size: 1rem;
+}
+
+.assessment-decision-heading span {
+  color: #635bdb;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.assessment-decision-option {
+  color: #635bdb;
+  font-weight: 600;
+  text-transform: capitalize;
+  margin-bottom: 8px;
+}
+
+.assessment-decision > p:last-child {
+  color: #73758a;
+  line-height: 1.6;
+  margin: 0;
+}

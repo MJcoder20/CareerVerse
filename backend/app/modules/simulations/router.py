@@ -489,6 +489,26 @@ def get_simulation_assessment(
 
     assessment = generate_assessment(db, session)
 
+    decision_events = (
+        db.query(SimulationEvent)
+        .filter(
+            SimulationEvent.session_id == session.id,
+            SimulationEvent.event_type == "decision_submitted",
+        )
+        .order_by(SimulationEvent.id.asc())
+        .all()
+    )
+
+    decision_performance = [
+        {
+            "step": event.payload.get("step"),
+            "option_id": event.payload.get("option_id"),
+            "score_awarded": event.payload.get("score_awarded", 0),
+            "feedback": event.payload.get("feedback", ""),
+        }
+        for event in decision_events
+    ]
+
     return {
         "session_id": assessment.session_id,
         "overall_score": assessment.overall_score,
@@ -499,5 +519,6 @@ def get_simulation_assessment(
         "improvement_areas": assessment.improvement_areas,
         "recommendations": assessment.recommendations,
         "summary": assessment.summary,
+        "decision_performance": decision_performance,
         "created_at": assessment.created_at,
     }

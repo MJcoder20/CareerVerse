@@ -6,6 +6,13 @@ export interface SkillAssessment {
   percentage: number;
 }
 
+export interface DecisionPerformance {
+  step: number;
+  option_id: string;
+  score_awarded: number;
+  feedback: string;
+}
+
 export interface AssessmentRecommendation {
   skill: string;
   title: string;
@@ -26,5 +33,6 @@ export interface AssessmentResponse {
   improvement_areas: string[];
   recommendations: AssessmentRecommendation[];
   summary: string;
+  decision_performance: DecisionPerformance[];
   created_at: string;
 }

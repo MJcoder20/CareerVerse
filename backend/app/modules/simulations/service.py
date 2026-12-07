@@ -49,8 +49,6 @@ ACHIEVEMENTS = {
     },
 }
 
-
-
 ACHIEVEMENT_XP_REWARDS = {
     "first_simulation": 50,
     "career_explorer_3": 100,

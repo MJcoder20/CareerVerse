@@ -242,7 +242,11 @@ export default function Assessment() {
 
       <section className="assessment-section">
         <h2><Target size={21} /> Skill breakdown</h2>
-
+        <p className="assessment-section-description">
+          Each skill is evaluated independently across your decisions.
+          Skill points measure individual competencies and are separate
+          from your overall simulation score.
+        </p>
         <div className="assessment-skills">
           {Object.entries(assessment.skill_scores).map(([key, skill]) => {
             const percentage = skill.percentage;
@@ -280,6 +284,40 @@ export default function Assessment() {
               </article>
             );
           })}
+        </div>
+      </section>
+
+      <section className="assessment-section">
+        <h2><Target size={21} /> Decision performance</h2>
+        <p className="assessment-section-description">
+          Review the decisions you made, the points you earned, and the feedback
+          from each stage of the simulation.
+        </p>
+
+        <div className="assessment-decisions">
+          {assessment.decision_performance?.length ? (
+            assessment.decision_performance.map((decision, index) => (
+              <article
+                className="assessment-decision"
+                key={`${decision.step}-${index}`}
+              >
+                <div className="assessment-decision-heading">
+                  <strong>Decision {index + 1}</strong>
+                  <span>{decision.score_awarded} points</span>
+                </div>
+
+                <p className="assessment-decision-option">
+                  Selected option: {decision.option_id.replace(/_/g, " ")}
+                </p>
+
+                <p>{decision.feedback}</p>
+              </article>
+            ))
+          ) : (
+            <p className="assessment-section-description">
+              Decision details are not available for this simulation.
+            </p>
+          )}
         </div>
       </section>
 
