@@ -204,6 +204,16 @@ export default function Assessment() {
     allTasks.length > 0 &&
     allTasks.every((taskId) => completedTasks[taskId]);
 
+  const decisions = assessment.decision_performance ?? [];
+
+  const performanceTimeline = decisions.map((decision, index) => ({
+    ...decision,
+    decisionNumber: index + 1,
+    cumulativeScore: decisions
+      .slice(0, index + 1)
+      .reduce((total, item) => total + item.score_awarded, 0),
+  }));
+
   return (
     <main className="assessment-page">
       <header className="assessment-header">
@@ -318,6 +328,44 @@ export default function Assessment() {
               Decision details are not available for this simulation.
             </p>
           )}
+        </div>
+      </section>
+
+      <section className="assessment-section">
+        <h2><TrendingUp size={21} /> Performance timeline</h2>
+
+        <p className="assessment-section-description">
+          Follow how your score accumulated as you progressed through the simulation.
+        </p>
+
+        <div className="performance-timeline">
+          {performanceTimeline.map((decision, index) => (
+            <article
+              className="performance-timeline-item"
+              key={`${decision.step}-${index}`}
+            >
+              <div className="timeline-marker">
+                <span>{decision.decisionNumber}</span>
+              </div>
+
+              <div className="timeline-content">
+                <div className="timeline-heading">
+                  <strong>Decision {decision.decisionNumber}</strong>
+                  <span>
+                    +{decision.score_awarded} points
+                  </span>
+                </div>
+
+                <p>
+                  {decision.option_id.replace(/_/g, " ")}
+                </p>
+
+                <small>
+                  Cumulative score: {decision.cumulativeScore}/{assessment.max_score}
+                </small>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -516,7 +564,15 @@ export default function Assessment() {
                   {item.level}
                 </span>
               </div>
+
               <p>{item.action}</p>
+
+              <div className="practice-challenge">
+                <h4>
+                  <Target size={17} /> Recommended practice challenge
+                </h4>
+                <p>{item.practice_challenge}</p>
+              </div>
             </article>
           ))}
         </div>

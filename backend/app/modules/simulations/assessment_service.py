@@ -255,6 +255,11 @@ ASSESSMENT_PROFILES = {
                     "intermediate": "Practice breaking complex problems into smaller investigation steps.",
                     "beginner": "Work through structured debugging exercises and explain your reasoning at each step.",
                 },
+                "practice_challenges": {
+                    "advanced": "Investigate a production incident with incomplete evidence, identify at least three possible root causes, and justify your final solution.",
+                    "intermediate": "Analyze a simulated application failure using the 5 Whys technique and document the investigation steps.",
+                    "beginner": "Complete a guided debugging exercise: identify an error, trace its cause, and explain how you would fix it.",
+                },
                 "roadmap": {
                     "tasks": [
                         "Solve three debugging challenges with incomplete information.",
@@ -273,6 +278,11 @@ ASSESSMENT_PROFILES = {
                     "intermediate": "Practice reading application logs, database metrics, and error traces.",
                     "beginner": "Strengthen your understanding of application architecture, databases, and debugging fundamentals.",
                 },
+                "practice_challenges": {
+                    "advanced": "Investigate a simulated distributed-system failure using logs, database metrics, and traces. Identify the bottleneck and propose a measurable reliability improvement.",
+                    "intermediate": "Diagnose a simulated database connection problem by examining connection pools, application logs, and monitoring metrics.",
+                    "beginner": "Use a guided debugging exercise to inspect application logs, identify an error, and explain its likely cause.",
+                },
                 "roadmap": {
                     "tasks": [
                         "Practice reading application logs and identifying errors.",
@@ -290,6 +300,11 @@ ASSESSMENT_PROFILES = {
                     "advanced": "Practice incident communication, recovery planning, rollback strategies, and post-incident reviews.",
                     "intermediate": "Evaluate the operational risks and consequences of technical decisions before acting.",
                     "beginner": "Practice identifying production risks and choosing safe investigation steps before making changes.",
+                },
+                "practice_challenges": {
+                    "advanced": "Lead a simulated production incident involving service downtime and potential data loss. Develop a recovery strategy, define rollback criteria, and prepare stakeholder communications.",
+                    "intermediate": "Evaluate three possible recovery actions for a production incident. Compare their operational risks and justify the safest approach.",
+                    "beginner": "Review a simulated production incident, identify three potential risks, and choose safe investigation steps before making changes.",
                 },
                 "roadmap": {
                     "tasks": [
@@ -842,6 +857,54 @@ def generate_assessment(db: Session, session: SimulationSession):
     )
 
     if existing:
+        improvement_areas = []
+
+        for skill, skill_data in (existing.skill_scores or {}).items():
+            label = skill_data.get("label", skill)
+            percentage = skill_data.get("percentage", 0)
+
+            if percentage >= 85:
+                improvement_areas.append(
+                    f"Continue challenging your {label.lower()} skills by handling "
+                    f"more complex scenarios, evaluating alternative approaches, "
+                    f"and explaining the trade-offs behind your decisions."
+                )
+            elif percentage >= 65:
+                improvement_areas.append(
+                    f"Improve consistency in {label.lower()} when handling complex situations."
+                )
+            else:
+                improvement_areas.append(
+                    f"{label} needs further development."
+                )
+
+        existing.improvement_areas = improvement_areas
+
+        profile = ASSESSMENT_PROFILES.get(session.career_slug)
+
+        if profile:
+            updated_recommendations = []
+
+            for recommendation in existing.recommendations or []:
+                updated = dict(recommendation)
+                skill_config = profile["skills"].get(updated.get("skill"))
+
+                if skill_config:
+                    challenge_levels = skill_config["practice_challenges"]
+                    level = updated.get("level", "beginner")
+
+                    updated["practice_challenge"] = challenge_levels.get(
+                        level,
+                        challenge_levels["beginner"],
+                    )
+
+                updated_recommendations.append(updated)
+
+            existing.recommendations = updated_recommendations
+
+        db.commit()
+        db.refresh(existing)
+
         return existing
 
     profile = ASSESSMENT_PROFILES.get(session.career_slug)
@@ -879,6 +942,11 @@ def generate_assessment(db: Session, session: SimulationSession):
             strengths.append(
                 f"Strong {label.lower()} demonstrated during the simulation."
             )
+            improvement_areas.append(
+                f"Continue challenging your {label.lower()} skills by handling "
+                f"more complex scenarios, evaluating alternative approaches, "
+                f"and explaining the trade-offs behind your decisions."
+            )
 
         elif percentage >= 65:
             level = "intermediate"
@@ -902,6 +970,7 @@ def generate_assessment(db: Session, session: SimulationSession):
             "title": f"Improve {label}",
             "level": level,
             "action": config["recommendations"][level],
+            "practice_challenge": config["practice_challenges"][level],
             "learning_tasks": roadmap["tasks"],
             "portfolio_project": roadmap["project"],
             "completion_goal": roadmap["goal"],

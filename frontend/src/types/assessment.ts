@@ -18,6 +18,7 @@ export interface AssessmentRecommendation {
   title: string;
   level: "beginner" | "intermediate" | "advanced";
   action: string;
+  practice_challenge: string;
   learning_tasks: string[];
   portfolio_project: string;
   completion_goal: string;
